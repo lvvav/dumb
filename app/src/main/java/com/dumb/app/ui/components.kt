@@ -51,6 +51,11 @@ fun Modifier.pressScale(onClick: () -> Unit): Modifier = composed {
 }
 
 @Composable
+// Перегрузка: завершающая лямбда передаётся в onClick, а не в filled.
+@Composable
+fun CircleButton(icon: ImageVector, description: String, onClick: () -> Unit) =
+    CircleButton(icon, description, onClick, false)
+
 fun CircleButton(
     icon: ImageVector,
     description: String,
