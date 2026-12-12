@@ -1,0 +1,155 @@
+package com.dumb.app.ui.screens
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.dumb.app.data.ChatItem
+import com.dumb.app.data.ChatPrefs
+import com.dumb.app.data.ChatRepository
+import com.dumb.app.data.Prefs
+import com.dumb.app.ui.CircleButton
+import com.dumb.app.ui.CrossfadeText
+import com.dumb.app.ui.EnterAnimation
+import com.dumb.app.ui.pressScale
+import com.dumb.app.ui.theme.DumbColors
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.material.icons.filled.PushPin
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@Composable
+fun ChatListScreen(
+    onOpenChat: (String, String) -> Unit,
+    onNewChat: () -> Unit,
+    onOpenSettings: () -> Unit
+) {
+    var chats by remember { mutableStateOf<List<ChatItem>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var menuFor by remember { mutableStateOf<ChatItem?>(null) }
+    var revision by remember { mutableStateOf(0) }
+
+    LaunchedEffect(Unit) {
+        runCatching { ChatRepository.chatItems() }
+            .onSuccess { chats = it }
+            .onFailure { error = it.message }
+        loading = false
+    }
+
+    // Закреплённые — сверху, остальные — по алфавиту
+    val sorted = remember(chats, revision) {
+        chats.sortedWith(compareByDescending<ChatItem> { ChatPrefs.isPinned(it.id) }.thenBy { it.title })
+    }
+
+    EnterAnimation {
+        Scaffold(
+            containerColor = DumbColors.Black,
+            topBar = {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CrossfadeText("Чаты", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
+                    CircleButton(Icons.Filled.Settings, "Настройки", onOpenSettings)
+                }
+            },
+            floatingActionButton = {
+                Box(
+                    Modifier.size(60.dp).pressScale(onNewChat).clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center
+                ) { Icon(Icons.Filled.Add, contentDescription = "Новый чат", tint = Color.Black) }
+            }
+        ) { padding ->
+            when {
+                loading -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.onBackground)
+                }
+                error != null -> Text("Не удалось загрузить чаты: $error", color = Color(0xFFE5484D), modifier = Modifier.padding(padding).padding(20.dp))
+                chats.isEmpty() -> Text("Чатов пока нет. Нажми + и добавь друга по никнейму.", color = DumbColors.TextDim, modifier = Modifier.padding(padding).padding(20.dp))
+                else -> LazyColumn(Modifier.padding(padding)) {
+                    items(sorted, key = { it.id }) { chat ->
+                        ChatRow(
+                            chat,
+                            compact = Prefs.compactList,
+                            modifier = Modifier.animateItem(),
+                            onClick = { onOpenChat(chat.id, chat.title) },
+                            onLong = { menuFor = chat }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    menuFor?.let { chat ->
+        ModalBottomSheet(
+            onDismissRequest = { menuFor = null },
+            containerColor = DumbColors.Surface,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        ) {
+            Column(Modifier.padding(bottom = 28.dp)) {
+                val pinned = ChatPrefs.isPinned(chat.id)
+                val muted = ChatPrefs.isMuted(chat.id)
+                MenuAction(Icons.Filled.PushPin, if (pinned) "Открепить" else "Закрепить") {
+                    ChatPrefs.setPinned(chat.id, !pinned)
+                    revision++
+                    menuFor = null
+                }
+                MenuAction(if (muted) Icons.Filled.Notifications else Icons.Filled.NotificationsOff, if (muted) "Включить уведомления" else "Выключить уведомления") {
+                    ChatPrefs.setMuted(chat.id, !muted)
+                    revision++
+                    menuFor = null
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ChatRow(chat: ChatItem, compact: Boolean, modifier: Modifier, onClick: () -> Unit, onLong: () -> Unit) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .combinedClickable(onClick = onClick, onLongClick = onLong)
+            .padding(horizontal = 20.dp, vertical = if (compact) 6.dp else 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(if (compact) 44.dp else 54.dp).clip(CircleShape).background(DumbColors.SurfaceHigh),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(chat.title.take(1), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(chat.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
+            if (!compact) {
+                Text(if (chat.type == "group") "Группа" else "Личный чат", style = MaterialTheme.typography.bodyMedium, color = DumbColors.TextDim)
+            }
+        }
+        if (ChatPrefs.isPinned(chat.id)) Icon(Icons.Filled.PushPin, contentDescription = "Закреплён", tint = DumbColors.TextDim)
+        if (ChatPrefs.isMuted(chat.id)) Icon(Icons.Filled.NotificationsOff, contentDescription = "Без уведомлений", tint = DumbColors.TextDim)
+    }
+}
+
+@Composable
+private fun MenuAction(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().pressScale(onClick).padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground)
+        Spacer(Modifier.width(16.dp))
+        Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
+    }
+}

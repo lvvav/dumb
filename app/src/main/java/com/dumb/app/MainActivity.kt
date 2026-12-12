@@ -1,0 +1,152 @@
+package com.dumb.app
+
+import android.Manifest
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.handleDeeplinks
+import io.github.jan.supabase.auth.status.SessionStatus
+import com.dumb.app.data.AuthRepository
+import com.dumb.app.data.PushRegistrar
+import com.dumb.app.data.Supa
+import com.dumb.app.ui.screens.AuthScreen
+import com.dumb.app.ui.screens.CallScreen
+import com.dumb.app.ui.screens.ChatListScreen
+import com.dumb.app.ui.screens.ChatScreen
+import com.dumb.app.ui.screens.NewChatScreen
+import com.dumb.app.ui.screens.ProfileSetupScreen
+import com.dumb.app.data.ProfileRepository
+import com.dumb.app.ui.screens.SettingsScreen
+import com.dumb.app.ui.theme.DumbTheme
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+    // Звонок, открытый из уведомления: (id звонка, id чата)
+    private var pendingCall by mutableStateOf<Pair<String, String>?>(null)
+
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Supa.client.handleDeeplinks(intent)
+        readCallIntent(intent)
+        if (Build.VERSION.SDK_INT >= 33) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        setContent {
+            DumbTheme {
+                Surface(Modifier, color = MaterialTheme.colorScheme.background) {
+                    DumbRoot(pendingCall) { pendingCall = null }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        Supa.client.handleDeeplinks(intent)
+        readCallIntent(intent)
+    }
+
+    private fun readCallIntent(i: Intent) {
+        val callId = i.getStringExtra("call_id") ?: return
+        val chatId = i.getStringExtra("chat_id") ?: return
+        pendingCall = callId to chatId
+    }
+}
+
+@Composable
+private fun DumbRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> Unit) {
+    var screen by remember { mutableStateOf<Screen>(Screen.Login) }
+    val scope = rememberCoroutineScope()
+
+    // Открытие звонка из уведомления
+    LaunchedEffect(pendingCall) {
+        pendingCall?.let { (callId, chatId) ->
+            screen = Screen.Call(callId, chatId, incoming = true)
+            onCallHandled()
+        }
+    }
+
+    // Экран зависит от входа: вошёл — список чатов, вышел — экран входа.
+    LaunchedEffect(Unit) {
+        Supa.client.auth.sessionStatus.collect { status ->
+            when (status) {
+                is SessionStatus.Authenticated -> {
+                    PushRegistrar.registerCurrent()
+                    if (screen is Screen.Login) {
+                        val profile = runCatching { ProfileRepository.me() }.getOrNull()
+                        screen = if (profile == null || profile.username.isNullOrBlank()) Screen.SetupProfile else Screen.Chats
+                    }
+                }
+                is SessionStatus.NotAuthenticated -> screen = Screen.Login
+                else -> Unit
+            }
+        }
+    }
+
+    AnimatedContent(
+        targetState = screen,
+        transitionSpec = {
+            val forward = targetState.depth >= initialState.depth
+            (slideInHorizontally(tween(380)) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(380))) togetherWith
+                (slideOutHorizontally(tween(380)) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(380)))
+        },
+        label = "nav"
+    ) { s ->
+        when (s) {
+            Screen.Login -> AuthScreen(onLoggedIn = { })
+            Screen.Chats -> ChatListScreen(
+                onOpenChat = { id, title -> screen = Screen.Chat(id, title) },
+                onNewChat = { screen = Screen.NewChat },
+                onOpenSettings = { screen = Screen.Settings }
+            )
+            Screen.NewChat -> NewChatScreen(
+                onBack = { screen = Screen.Chats },
+                onCreated = { id, title -> screen = Screen.Chat(id, title) }
+            )
+            is Screen.Chat -> ChatScreen(
+                chatId = s.id,
+                title = s.title,
+                onBack = { screen = Screen.Chats },
+                onStartCall = { callId -> screen = Screen.Call(callId, s.id, incoming = false) }
+            )
+            Screen.SetupProfile -> ProfileSetupScreen(onDone = { screen = Screen.Chats })
+            Screen.Settings -> SettingsScreen(
+                onBack = { screen = Screen.Chats },
+                onLogout = { scope.launch { runCatching { AuthRepository.signOut() } } }
+            )
+            is Screen.Call -> CallScreen(
+                callId = s.callId,
+                chatId = s.chatId,
+                incoming = s.incoming,
+                onEnd = { screen = Screen.Chats }
+            )
+        }
+    }
+}
+
+sealed interface Screen {
+    val depth: Int
+    data object Login : Screen { override val depth = 0 }
+    data object SetupProfile : Screen { override val depth = 0 }
+    data object Chats : Screen { override val depth = 1 }
+    data object NewChat : Screen { override val depth = 2 }
+    data class Chat(val id: String, val title: String) : Screen { override val depth = 2 }
+    data object Settings : Screen { override val depth = 2 }
+    data class Call(val callId: String, val chatId: String, val incoming: Boolean) : Screen { override val depth = 3 }
+}

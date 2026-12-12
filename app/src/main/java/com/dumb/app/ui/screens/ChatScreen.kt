@@ -1,0 +1,678 @@
+package com.dumb.app.ui.screens
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.MediaPlayer
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.filled.Reply
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import coil.compose.AsyncImage
+import com.dumb.app.data.AuthRepository
+import com.dumb.app.data.ChatPrefs
+import com.dumb.app.data.MediaTools
+import com.dumb.app.data.MessageActions
+import com.dumb.app.data.MessageKind
+import com.dumb.app.data.MessageRepository
+import com.dumb.app.data.MessageRow
+import com.dumb.app.data.Prefs
+import com.dumb.app.data.ReactionRow
+import com.dumb.app.data.VoiceRecorder
+import com.dumb.app.ui.CircleButton
+import com.dumb.app.ui.CrossfadeText
+import com.dumb.app.ui.EnterAnimation
+import com.dumb.app.ui.IconSwap
+import com.dumb.app.ui.RotatingIconButton
+import com.dumb.app.ui.animatedColor
+import com.dumb.app.ui.pressScale
+import com.dumb.app.ui.theme.DumbColors
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.io.File
+
+enum class ComposerMode { VOICE, CIRCLE }
+
+private val quickEmojis = listOf("👍", "❤️", "😂", "😮", "😢", "🔥")
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@Composable
+fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (String) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val clipboard = LocalClipboardManager.current
+    val myId = AuthRepository.userId()
+
+    var messages by remember { mutableStateOf<List<MessageRow>>(emptyList()) }
+    var reactions by remember { mutableStateOf<List<ReactionRow>>(emptyList()) }
+    var input by remember { mutableStateOf(ChatPrefs.draft(chatId)) }
+    var replyTo by remember { mutableStateOf<MessageRow?>(null) }
+    var editing by remember { mutableStateOf<MessageRow?>(null) }
+    var menuFor by remember { mutableStateOf<MessageRow?>(null) }
+    var showAttach by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var mode by remember { mutableStateOf(ComposerMode.VOICE) }
+    var holding by remember { mutableStateOf(false) }
+    var holdMs by remember { mutableStateOf(0L) }
+    val recorder = remember { VoiceRecorder(context) }
+    val accent = Color(Prefs.accent)
+    val background = Prefs.background
+
+    val currentMode by rememberUpdatedState(mode)
+    val currentInput by rememberUpdatedState(input)
+    val holdScale by animateFloatAsState(if (holding) 1.25f else 1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium), label = "hold")
+    val morphRadius by animateDpAsState(if (holding) 16.dp else 24.dp, tween(260), label = "morph")
+
+    val permissions = arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+    fun hasPermissions(): Boolean =
+        permissions.all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
+
+    // Черновик сохраняется при выходе из чата
+    DisposableEffect(chatId) { onDispose { ChatPrefs.setDraft(chatId, input) } }
+
+    suspend fun reloadReactions() {
+        runCatching { MessageActions.reactions(messages.mapNotNull { it.id }) }.onSuccess { reactions = it }
+    }
+
+    LaunchedEffect(chatId) {
+        runCatching { MessageRepository.fetch(chatId) }
+            .onSuccess { messages = it }
+            .onFailure { error = it.message }
+        reloadReactions()
+        launch {
+            runCatching {
+                MessageRepository.listen(chatId) { row ->
+                    if (messages.none { it.id == row.id }) messages = messages + row
+                }
+            }
+        }
+        launch {
+            runCatching {
+                MessageActions.listenUpdates(chatId) { row ->
+                    messages = messages.map { if (it.id == row.id) row else it }
+                }
+            }
+        }
+    }
+
+    fun send(block: suspend () -> Unit) {
+        scope.launch { runCatching { block() }.onFailure { error = it.message ?: "Не отправлено" } }
+    }
+
+    val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) send {
+            val mime = MediaTools.mimeOf(context, uri)
+            MessageRepository.sendMedia(chatId, MediaTools.kindOf(mime), MediaTools.bytesOf(context, uri), MediaTools.extOf(mime), MediaTools.nameOf(context, uri))
+        }
+    }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) send {
+            val mime = MediaTools.mimeOf(context, uri)
+            MessageRepository.sendMedia(chatId, MediaTools.kindOf(mime), MediaTools.bytesOf(context, uri), MediaTools.extOf(mime), MediaTools.nameOf(context, uri))
+        }
+    }
+
+    val onCircleFinished: (File?) -> Unit = { file ->
+        if (file != null && holdMs >= 500) {
+            send {
+                MessageRepository.sendMedia(chatId, "video_circle", file.readBytes(), "mp4")
+                file.delete()
+            }
+        } else {
+            file?.delete()
+        }
+    }
+
+    fun submitText() {
+        val text = input.trim()
+        if (text.isEmpty()) return
+        val edit = editing
+        if (edit != null) {
+            send { MessageActions.edit(edit.id ?: return@send, text) }
+            editing = null
+        } else {
+            send { MessageActions.sendText(chatId, text, replyTo?.id) }
+            replyTo = null
+        }
+        input = ""
+        ChatPrefs.setDraft(chatId, "")
+    }
+
+    EnterAnimation {
+        Box(Modifier.fillMaxSize()) {
+            if (background != null) {
+                AsyncImage(model = background, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            }
+            Scaffold(
+                containerColor = if (background != null) Color.Transparent else DumbColors.Black,
+                topBar = {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        CircleButton(Icons.AutoMirrored.Filled.ArrowBack, "Назад", onBack)
+                        CrossfadeText(
+                            title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.weight(1f).padding(start = 12.dp)
+                        )
+                        CircleButton(Icons.Filled.Call, "Звонок") {
+                            scope.launch {
+                                runCatching { com.dumb.app.data.CallRepository.start(chatId) }
+                                    .onSuccess { onStartCall(it) }
+                                    .onFailure { error = it.message ?: "Не удалось начать звонок" }
+                            }
+                        }
+                    }
+                },
+                bottomBar = {
+                    Column {
+                        // Полоска ответа или редактирования
+                        val banner = editing ?: replyTo
+                        if (banner != null) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(14.dp)).background(DumbColors.Surface).padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(if (editing != null) Icons.Filled.Edit else Icons.AutoMirrored.Filled.Reply, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(if (editing != null) "Изменение" else "Ответ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onBackground)
+                                    Text(previewOf(banner), maxLines = 1, color = DumbColors.TextDim, style = MaterialTheme.typography.bodyMedium)
+                                }
+                                Icon(
+                                    Icons.Filled.Close,
+                                    contentDescription = "Отмена",
+                                    tint = DumbColors.TextDim,
+                                    modifier = Modifier.pressScale {
+                                        replyTo = null
+                                        editing = null
+                                        if (editing == null && banner == null) input = ""
+                                    }
+                                )
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            RotatingIconButton(Icons.Filled.Add, "Вложения", rotated = showAttach) { showAttach = !showAttach }
+                            Spacer(Modifier.width(8.dp))
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .clip(RoundedCornerShape(24.dp))
+                                    .background(DumbColors.Surface)
+                                    .border(1.dp, DumbColors.Outline, RoundedCornerShape(24.dp))
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                when {
+                                    holding && currentMode == ComposerMode.VOICE -> RecordingBar(recorder)
+                                    holding -> Text("Запись кружка…", color = DumbColors.TextDim, style = MaterialTheme.typography.bodyLarge)
+                                    else -> {
+                                        if (input.isEmpty()) Text("Сообщение", color = DumbColors.TextDim, style = MaterialTheme.typography.bodyLarge)
+                                        BasicTextField(
+                                            value = input,
+                                            onValueChange = { input = it },
+                                            textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onBackground),
+                                            cursorBrush = SolidColor(MaterialTheme.colorScheme.onBackground),
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Box(
+                                Modifier
+                                    .size(48.dp)
+                                    .graphicsLayer { scaleX = holdScale; scaleY = holdScale }
+                                    .clip(RoundedCornerShape(morphRadius))
+                                    .background(animatedColor(if (holding) Color(0xFFE5484D) else MaterialTheme.colorScheme.primary))
+                                    .pointerInput(Unit) {
+                                        detectTapGestures(
+                                            onTap = {
+                                                if (currentInput.isNotBlank()) submitText()
+                                                else if (!holding) mode = if (currentMode == ComposerMode.VOICE) ComposerMode.CIRCLE else ComposerMode.VOICE
+                                            },
+                                            onPress = {
+                                                if (currentInput.isNotBlank()) { tryAwaitRelease(); return@detectTapGestures }
+                                                if (!hasPermissions()) { permLauncher.launch(permissions); tryAwaitRelease(); return@detectTapGestures }
+                                                val start = System.currentTimeMillis()
+                                                if (currentMode == ComposerMode.VOICE) {
+                                                    val ok = runCatching { recorder.start() }.isSuccess
+                                                    if (!ok) { error = "Не удалось начать запись"; tryAwaitRelease(); return@detectTapGestures }
+                                                }
+                                                holding = true
+                                                tryAwaitRelease()
+                                                holdMs = System.currentTimeMillis() - start
+                                                holding = false
+                                                if (currentMode == ComposerMode.VOICE) {
+                                                    val file = recorder.stop()
+                                                    if (file != null && holdMs >= 500) {
+                                                        send {
+                                                            MessageRepository.sendMedia(chatId, "voice", file.readBytes(), "m4a")
+                                                            file.delete()
+                                                        }
+                                                    } else {
+                                                        file?.delete()
+                                                    }
+                                                }
+                                            }
+                                        )
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                IconSwap(Pair(input.isNotBlank(), mode)) { (hasText, m) ->
+                                    when {
+                                        hasText -> Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Отправить", tint = Color.Black)
+                                        m == ComposerMode.VOICE -> Icon(Icons.Filled.Mic, contentDescription = "Голосовое", tint = Color.Black)
+                                        else -> Icon(Icons.Filled.Videocam, contentDescription = "Кружок", tint = Color.Black)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            ) { padding ->
+                Column(Modifier.padding(padding).fillMaxSize()) {
+                    error?.let { Text(it, color = Color(0xFFE5484D), modifier = Modifier.padding(horizontal = 16.dp)) }
+                    LazyColumn(
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(messages, key = { it.id ?: it.hashCode().toString() }) { msg ->
+                            val quoted = msg.reply_to?.let { id -> messages.firstOrNull { it.id == id } }
+                            val mine = msg.sender_id == myId
+                            MessageBubble(
+                                message = msg,
+                                mine = mine,
+                                accent = accent,
+                                quoted = quoted,
+                                reactions = reactions.filter { it.message_id == msg.id },
+                                myId = myId,
+                                onLong = { menuFor = msg },
+                                onReact = { emoji ->
+                                    val id = msg.id ?: return@MessageBubble
+                                    val already = reactions.any { it.message_id == id && it.emoji == emoji && it.user_id == myId }
+                                    send {
+                                        MessageActions.toggleReaction(id, emoji, already)
+                                        reloadReactions()
+                                    }
+                                },
+                                modifier = Modifier.animateItem()
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Кружок на время удержания: круглое превью над панелью ввода
+            if (holding && mode == ComposerMode.CIRCLE) {
+                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 100.dp)) {
+                    CircleCapture(onFinished = onCircleFinished, onLimit = { holding = false })
+                }
+            }
+        }
+    }
+
+    // Меню сообщения по долгому нажатию
+    menuFor?.let { msg ->
+        ModalBottomSheet(
+            onDismissRequest = { menuFor = null },
+            containerColor = DumbColors.Surface,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        ) {
+            Column(Modifier.padding(bottom = 28.dp)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    quickEmojis.forEach { e ->
+                        Box(Modifier.size(44.dp).pressScale {
+                            val id = msg.id
+                            if (id != null) {
+                                val already = reactions.any { it.message_id == id && it.emoji == e && it.user_id == myId }
+                                send {
+                                    MessageActions.toggleReaction(id, e, already)
+                                    reloadReactions()
+                                }
+                            }
+                            menuFor = null
+                        }, contentAlignment = Alignment.Center) { Text(e, style = MaterialTheme.typography.titleLarge) }
+                    }
+                }
+                MenuItem(Icons.AutoMirrored.Filled.Reply, "Ответить") { replyTo = msg; menuFor = null }
+                if (msg.type == "text" && !msg.deleted) {
+                    MenuItem(Icons.Filled.ContentCopy, "Копировать") {
+                        clipboard.setText(AnnotatedString(msg.body.orEmpty()))
+                        menuFor = null
+                    }
+                }
+                if (msg.sender_id == myId && msg.type == "text" && !msg.deleted) {
+                    MenuItem(Icons.Filled.Edit, "Изменить") {
+                        editing = msg
+                        input = msg.body.orEmpty()
+                        menuFor = null
+                    }
+                }
+                if (msg.sender_id == myId && !msg.deleted) {
+                    MenuItem(Icons.Filled.Delete, "Удалить", Color(0xFFE5484D)) {
+                        val id = msg.id
+                        if (id != null) send {
+                            MessageActions.delete(id)
+                            messages = messages.map { if (it.id == id) it.copy(deleted = true) else it }
+                        }
+                        menuFor = null
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAttach) {
+        ModalBottomSheet(
+            onDismissRequest = { showAttach = false },
+            containerColor = DumbColors.Surface,
+            shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+        ) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 24.dp, horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                SheetAction(Icons.Filled.Image, "Фото и видео") {
+                    showAttach = false
+                    mediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                }
+                SheetAction(Icons.Filled.Folder, "Любой файл") {
+                    showAttach = false
+                    filePicker.launch(arrayOf("*/*"))
+                }
+            }
+        }
+    }
+}
+
+private fun previewOf(m: MessageRow): String = when {
+    m.deleted -> "Сообщение удалено"
+    m.type == "text" -> m.body.orEmpty()
+    else -> when (MessageKind.fromDb(m.type)) {
+        MessageKind.VOICE -> "Голосовое"
+        MessageKind.VIDEO_CIRCLE -> "Кружок"
+        MessageKind.IMAGE -> "Фото"
+        MessageKind.VIDEO -> "Видео"
+        MessageKind.FILE -> m.body ?: "Файл"
+        MessageKind.TEXT -> ""
+    }
+}
+
+@Composable
+private fun MenuItem(icon: ImageVector, title: String, color: Color = Color.Unspecified, onClick: () -> Unit) {
+    val tint = if (color == Color.Unspecified) MaterialTheme.colorScheme.onBackground else color
+    Row(Modifier.fillMaxWidth().pressScale(onClick).padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = tint)
+        Spacer(Modifier.width(16.dp))
+        Text(title, style = MaterialTheme.typography.bodyLarge, color = tint)
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun MessageBubble(
+    message: MessageRow,
+    mine: Boolean,
+    accent: Color,
+    quoted: MessageRow?,
+    reactions: List<ReactionRow>,
+    myId: String?,
+    onLong: () -> Unit,
+    onReact: (String) -> Unit,
+    modifier: Modifier
+) {
+    val kind = MessageKind.fromDb(message.type)
+    val shape = if (Prefs.sharpBubbles) RoundedCornerShape(6.dp) else if (mine)
+        RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 6.dp)
+    else
+        RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 6.dp, bottomEnd = 20.dp)
+    val textColor = if (mine) Color.Black else MaterialTheme.colorScheme.onSurface
+
+    Row(modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
+        if (kind == MessageKind.VIDEO_CIRCLE && !message.deleted) {
+            Column(horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
+                CircleVideo(message.media_path)
+                Reactions(reactions, myId, onReact)
+            }
+        } else {
+            Column(horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
+                Box(
+                    Modifier
+                        .clip(shape)
+                        .background(if (mine) accent else DumbColors.Bubble)
+                        .combinedClickable(onClick = {}, onLongClick = onLong)
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                ) {
+                    Column {
+                        quoted?.let {
+                            Box(Modifier.padding(bottom = 6.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.15f)).padding(8.dp)) {
+                                Text(previewOf(it), style = MaterialTheme.typography.bodyMedium, color = textColor, maxLines = 2)
+                            }
+                        }
+                        when {
+                            message.deleted -> Text("Сообщение удалено", style = MaterialTheme.typography.bodyLarge.copy(fontStyle = FontStyle.Italic), color = DumbColors.TextDim)
+                            kind == MessageKind.TEXT -> Text(
+                                message.body.orEmpty(),
+                                style = MaterialTheme.typography.bodyLarge.copy(fontSize = (16 * Prefs.textScale).sp),
+                                color = textColor
+                            )
+                            kind == MessageKind.IMAGE -> MediaImage(message.media_path)
+                            kind == MessageKind.VIDEO -> MediaLink("Видео", message.media_path, textColor)
+                            kind == MessageKind.FILE -> MediaLink(message.body?.let { "Файл: $it" } ?: "Файл", message.media_path, textColor)
+                            kind == MessageKind.VOICE -> VoiceBubble(message.media_path, textColor)
+                            else -> Unit
+                        }
+                        if (message.edited_at != null && !message.deleted) {
+                            Text("изменено", style = MaterialTheme.typography.labelSmall, color = textColor.copy(alpha = 0.6f))
+                        }
+                    }
+                }
+                Reactions(reactions, myId, onReact)
+            }
+        }
+    }
+}
+
+// Реакции под сообщением: эмодзи и количество, своя реакция подсвечена.
+@Composable
+private fun Reactions(reactions: List<ReactionRow>, myId: String?, onReact: (String) -> Unit) {
+    if (reactions.isEmpty()) return
+    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        reactions.groupBy { it.emoji }.forEach { (emoji, list) ->
+            val mineHere = list.any { it.user_id == myId }
+            val bg = animatedColor(if (mineHere) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f) else DumbColors.SurfaceHigh)
+            Row(
+                Modifier.clip(RoundedCornerShape(12.dp)).background(bg).pressScale { onReact(emoji) }.padding(horizontal = 8.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(emoji, style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.width(4.dp))
+                Text("${list.size}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onBackground)
+            }
+        }
+    }
+}
+
+// Полоса записи голосового: красная точка, таймер и волна, которая реагирует на громкость.
+@Composable
+private fun RecordingBar(recorder: VoiceRecorder) {
+    val levels = remember { mutableStateListOf<Float>() }
+    var seconds by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        val startedAt = System.currentTimeMillis()
+        while (true) {
+            levels.add((recorder.amplitude() / 12000f).coerceIn(0.05f, 1f))
+            if (levels.size > 30) levels.removeAt(0)
+            seconds = ((System.currentTimeMillis() - startedAt) / 1000).toInt()
+            delay(90)
+        }
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        PulsingDot()
+        Spacer(Modifier.width(8.dp))
+        Text("%d:%02d".format(seconds / 60, seconds % 60), color = MaterialTheme.colorScheme.onBackground)
+        Spacer(Modifier.width(12.dp))
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            levels.forEach { WaveBar(it) }
+        }
+    }
+}
+
+@Composable
+private fun WaveBar(level: Float) {
+    val height by animateDpAsState(targetValue = (4 + level * 22).dp, animationSpec = tween(90), label = "bar")
+    Box(
+        Modifier.padding(horizontal = 1.dp).width(3.dp).height(height)
+            .clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.onBackground)
+    )
+}
+
+@Composable
+private fun PulsingDot() {
+    val transition = rememberInfiniteTransition(label = "dot")
+    val alpha by transition.animateFloat(0.3f, 1f, infiniteRepeatable(tween(600), RepeatMode.Reverse), label = "dotAlpha")
+    Box(Modifier.size(10.dp).alpha(alpha).clip(CircleShape).background(Color(0xFFE5484D)))
+}
+
+@Composable
+private fun SheetAction(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        CircleButton(icon, label, onClick)
+        Spacer(Modifier.height(6.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = DumbColors.TextDim)
+    }
+}
+
+@Composable
+private fun MediaImage(path: String?) {
+    val url by produceState<String?>(null, path) {
+        value = path?.let { runCatching { MessageRepository.signedUrl(it) }.getOrNull() }
+    }
+    AsyncImage(model = url, contentDescription = "Фото", contentScale = ContentScale.Crop, modifier = Modifier.size(220.dp).clip(RoundedCornerShape(14.dp)))
+}
+
+@Composable
+private fun MediaLink(label: String, path: String?, color: Color) {
+    val context = LocalContext.current
+    val url by produceState<String?>(null, path) {
+        value = path?.let { runCatching { MessageRepository.signedUrl(it) }.getOrNull() }
+    }
+    Text(
+        "$label · открыть",
+        color = color,
+        modifier = Modifier.pressScale {
+            if (url != null) context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }
+    )
+}
+
+@Composable
+private fun VoiceBubble(path: String?, color: Color) {
+    val url by produceState<String?>(null, path) {
+        value = path?.let { runCatching { MessageRepository.signedUrl(it) }.getOrNull() }
+    }
+    var playing by remember { mutableStateOf(false) }
+    val player = remember { MediaPlayer() }
+    DisposableEffect(Unit) { onDispose { runCatching { player.release() } } }
+
+    Row(
+        Modifier.pressScale {
+            if (url == null) return@pressScale
+            if (playing) {
+                runCatching { player.stop() }
+                playing = false
+            } else {
+                runCatching {
+                    player.reset()
+                    player.setDataSource(url)
+                    player.setOnCompletionListener { playing = false }
+                    player.prepare()
+                    player.start()
+                    playing = true
+                }
+            }
+        },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconSwap(playing) { p ->
+            Icon(if (p) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = "Воспроизвести", tint = color)
+        }
+        Spacer(Modifier.width(8.dp))
+        Text("Голосовое", color = color)
+    }
+}
+
+@Composable
+private fun CircleVideo(path: String?) {
+    val context = LocalContext.current
+    val url by produceState<String?>(null, path) {
+        value = path?.let { runCatching { MessageRepository.signedUrl(it) }.getOrNull() }
+    }
+    val player = remember { androidx.media3.exoplayer.ExoPlayer.Builder(context).build() }
+    LaunchedEffect(url) {
+        url?.let {
+            player.setMediaItem(androidx.media3.common.MediaItem.fromUri(it))
+            player.prepare()
+        }
+    }
+    DisposableEffect(Unit) { onDispose { player.release() } }
+    AndroidView(
+        factory = { ctx ->
+            val exo = player
+            androidx.media3.ui.PlayerView(ctx).apply {
+                useController = true
+                this.player = exo
+            }
+        },
+        modifier = Modifier.size(180.dp).clip(CircleShape)
+    )
+}

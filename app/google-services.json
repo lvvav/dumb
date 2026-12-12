@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "7553774061",
+    "project_id": "dumb-74004",
+    "storage_bucket": "dumb-74004.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:7553774061:android:844c69dda5bcf8859bf7e4",
+        "android_client_info": {
+          "package_name": "com.dumb.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCIJwlyBlNZHhpMyQ6kO99c9PSYpizaIoM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
