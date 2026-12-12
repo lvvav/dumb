@@ -1,6 +1,5 @@
 package com.dumb.app.ui.screens
 
-import androidx.compose.animation.animateFloatAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
