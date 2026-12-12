@@ -142,6 +142,23 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
                     }
                 }
 
+                // ---------- Статистика (гостевой демо-профиль) ----------
+                if (GuestMode.enabled) {
+                    item {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            listOf("5" to "чатов", "128" to "сообщений", "12" to "звонков").forEach { (n, label) ->
+                                Column(
+                                    Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(DumbColors.Surface).padding(vertical = 16.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(n, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                                    Text(label, style = MaterialTheme.typography.labelSmall, color = DumbColors.TextDim)
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // ---------- Оформление ----------
                 item {
                     SettingsGroup("Оформление") {
