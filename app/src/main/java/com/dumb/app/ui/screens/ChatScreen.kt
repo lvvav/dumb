@@ -65,6 +65,13 @@ import com.dumb.app.data.MediaTools
 import com.dumb.app.data.MessageActions
 import com.dumb.app.data.MessageKind
 import com.dumb.app.data.MessageRepository
+import com.dumb.app.data.ChatItem
+import com.dumb.app.data.ChatRepository
+import com.dumb.app.data.MessageExtras
+import com.dumb.app.data.MessageStatus
+import com.dumb.app.data.ReceiptRow
+import com.dumb.app.data.Receipts
+import com.dumb.app.data.TypingChannel
 import com.dumb.app.data.MessageRow
 import com.dumb.app.data.Prefs
 import com.dumb.app.data.ReactionRow
@@ -102,6 +109,20 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
     var showAttach by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var mode by remember { mutableStateOf(ComposerMode.VOICE) }
+    var receipts by remember { mutableStateOf<List<ReceiptRow>>(emptyList()) }
+    var typingUser by remember { mutableStateOf<String?>(null) }
+    var searchOn by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var forwardFor by remember { mutableStateOf<MessageRow?>(null) }
+    var forwardTargets by remember { mutableStateOf<List<ChatItem>>(emptyList()) }
+    val typing = remember(chatId) { TypingChannel(chatId) }
+    LaunchedEffect(typingUser) {
+        if (typingUser != null) { delay(3000); typingUser = null }
+    }
+    LaunchedEffect(forwardFor?.id) {
+        if (forwardFor != null) forwardTargets = runCatching { ChatRepository.chatItems() }
+            .getOrDefault(emptyList()).filter { it.id != chatId }
+    }
     var holding by remember { mutableStateOf(false) }
     var holdMs by remember { mutableStateOf(0L) }
     val recorder = remember { VoiceRecorder(context) }
@@ -125,15 +146,44 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
         runCatching { MessageActions.reactions(messages.mapNotNull { it.id }) }.onSuccess { reactions = it }
     }
 
+    suspend fun reloadReceipts() {
+        runCatching { Receipts.forMessages(messages.mapNotNull { it.id }) }.onSuccess { receipts = it }
+    }
+
+    // Входящие сообщения считаются прочитанными, пока чат открыт
+    suspend fun markIncomingRead() {
+        val ids = messages
+            .filter { it.sender_id != myId && !it.deleted }
+            .mapNotNull { it.id }
+            .filter { id -> receipts.none { r -> r.message_id == id && r.user_id == myId && r.read_at != null } }
+        if (ids.isNotEmpty()) {
+            runCatching { Receipts.markRead(ids) }
+            reloadReceipts()
+        }
+    }
+
     LaunchedEffect(chatId) {
         runCatching { MessageRepository.fetch(chatId) }
             .onSuccess { messages = it }
             .onFailure { error = it.message }
         reloadReactions()
+        reloadReceipts()
+        markIncomingRead()
+        launch { runCatching { MessageExtras.listenReactions { scope.launch { reloadReactions() } } } }
+        launch { runCatching { MessageExtras.listenReceipts { scope.launch { reloadReceipts() } } } }
+        launch { runCatching { typing.listen { typingUser = it } } }
         launch {
             runCatching {
                 MessageRepository.listen(chatId) { row ->
                     if (messages.none { it.id == row.id }) messages = messages + row
+                    val rid = row.id
+                    if (row.sender_id != myId && rid != null) {
+                        scope.launch {
+                            runCatching { Receipts.markDelivered(listOf(rid)) }
+                            runCatching { Receipts.markRead(listOf(rid)) }
+                            reloadReceipts()
+                        }
+                    }
                 }
             }
         }
@@ -199,12 +249,35 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                 topBar = {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         CircleButton(Icons.AutoMirrored.Filled.ArrowBack, "Назад", onBack)
-                        CrossfadeText(
-                            title,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.weight(1f).padding(start = 12.dp)
-                        )
+                        if (searchOn) {
+                            BasicTextField(
+                                value = query,
+                                onValueChange = { query = it },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onBackground),
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.onBackground),
+                                modifier = Modifier.weight(1f).padding(start = 12.dp),
+                                decorationBox = { inner ->
+                                    if (query.isEmpty()) Text("Поиск в чате", color = DumbColors.TextDim)
+                                    inner()
+                                }
+                            )
+                        } else {
+                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                CrossfadeText(
+                                    title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                if (typingUser != null) {
+                                    Text("печатает…", style = MaterialTheme.typography.labelSmall, color = DumbColors.TextDim)
+                                }
+                            }
+                        }
+                        CircleButton(Icons.Filled.Search, if (searchOn) "Закрыть поиск" else "Поиск") {
+                            searchOn = !searchOn
+                            if (!searchOn) query = ""
+                        }
                         CircleButton(Icons.Filled.Call, "Звонок") {
                             scope.launch {
                                 runCatching { com.dumb.app.data.CallRepository.start(chatId) }
@@ -261,7 +334,10 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                         if (input.isEmpty()) Text("Сообщение", color = DumbColors.TextDim, style = MaterialTheme.typography.bodyLarge)
                                         BasicTextField(
                                             value = input,
-                                            onValueChange = { input = it },
+                                            onValueChange = {
+                                                input = it
+                                                scope.launch { runCatching { typing.ping() } }
+                                            },
                                             textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onBackground),
                                             cursorBrush = SolidColor(MaterialTheme.colorScheme.onBackground),
                                             modifier = Modifier.fillMaxWidth()
@@ -324,11 +400,25 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
             ) { padding ->
                 Column(Modifier.padding(padding).fillMaxSize()) {
                     error?.let { Text(it, color = Color(0xFFE5484D), modifier = Modifier.padding(horizontal = 16.dp)) }
+                    val pinned = messages.filter { it.pinned_at != null && !it.deleted }.maxByOrNull { it.pinned_at ?: "" }
+                    val shown = if (query.isBlank()) messages
+                        else messages.filter { previewOf(it).contains(query, ignoreCase = true) }
+                    pinned?.let { p ->
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
+                                .clip(RoundedCornerShape(14.dp)).background(DumbColors.Surface).padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Filled.Star, contentDescription = "Закреплено", tint = accent)
+                            Spacer(Modifier.width(10.dp))
+                            Text(previewOf(p), maxLines = 1, color = DumbColors.TextDim, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
                     LazyColumn(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        items(messages, key = { it.id ?: it.hashCode().toString() }) { msg ->
+                        items(shown, key = { it.id ?: it.hashCode().toString() }) { msg ->
                             val quoted = msg.reply_to?.let { id -> messages.firstOrNull { it.id == id } }
                             val mine = msg.sender_id == myId
                             MessageBubble(
@@ -336,6 +426,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                 mine = mine,
                                 accent = accent,
                                 quoted = quoted,
+                                status = if (mine) statusOf(msg, receipts, myId) else null,
                                 reactions = reactions.filter { it.message_id == msg.id },
                                 myId = myId,
                                 onLong = { menuFor = msg },
@@ -387,6 +478,13 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                     }
                 }
                 MenuItem(Icons.AutoMirrored.Filled.Reply, "Ответить") { replyTo = msg; menuFor = null }
+                if (!msg.deleted) msg.id?.let { id ->
+                    MenuItem(Icons.Filled.Star, if (msg.pinned_at != null) "Открепить" else "Закрепить") {
+                        send { MessageExtras.setPinned(id, msg.pinned_at == null) }
+                        menuFor = null
+                    }
+                    MenuItem(Icons.Filled.Share, "Переслать") { forwardFor = msg; menuFor = null }
+                }
                 if (msg.type == "text" && !msg.deleted) {
                     MenuItem(Icons.Filled.ContentCopy, "Копировать") {
                         clipboard.setText(AnnotatedString(msg.body.orEmpty()))
@@ -409,6 +507,27 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                         }
                         menuFor = null
                     }
+                }
+            }
+        }
+    }
+
+    forwardFor?.let { src ->
+        ModalBottomSheet(
+            onDismissRequest = { forwardFor = null },
+            containerColor = DumbColors.Surface,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        ) {
+            Column(Modifier.padding(bottom = 28.dp)) {
+                Text("Переслать в чат", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(20.dp))
+                forwardTargets.forEach { t ->
+                    MenuItem(Icons.AutoMirrored.Filled.Send, t.title) {
+                        send { MessageExtras.forward(src, t.id) }
+                        forwardFor = null
+                    }
+                }
+                if (forwardTargets.isEmpty()) {
+                    Text("Нет других чатов", color = DumbColors.TextDim, modifier = Modifier.padding(horizontal = 20.dp))
                 }
             }
         }
@@ -468,6 +587,7 @@ private fun MessageBubble(
     myId: String?,
     onLong: () -> Unit,
     onReact: (String) -> Unit,
+    status: MessageStatus?,
     modifier: Modifier
 ) {
     val kind = MessageKind.fromDb(message.type)
@@ -511,11 +631,15 @@ private fun MessageBubble(
                             kind == MessageKind.VOICE -> VoiceBubble(message.media_path, textColor)
                             else -> Unit
                         }
+                        if (message.forwarded && !message.deleted) {
+                            Text("Переслано", style = MaterialTheme.typography.labelSmall.copy(fontStyle = FontStyle.Italic), color = textColor.copy(alpha = 0.6f))
+                        }
                         if (message.edited_at != null && !message.deleted) {
                             Text("изменено", style = MaterialTheme.typography.labelSmall, color = textColor.copy(alpha = 0.6f))
                         }
                     }
                 }
+                status?.let { StatusTicks(it, accent) }
                 Reactions(reactions, myId, onReact)
             }
         }
@@ -539,6 +663,27 @@ private fun Reactions(reactions: List<ReactionRow>, myId: String?, onReact: (Str
                 Text("${list.size}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onBackground)
             }
         }
+    }
+}
+
+// Галочки статуса под своим сообщением: одна — отправлено, две — доставлено, две цветные — прочитано.
+@Composable
+private fun StatusTicks(status: MessageStatus, accent: Color) {
+    val text = if (status == MessageStatus.SENT) "✓" else "✓✓"
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        color = if (status == MessageStatus.READ) accent else DumbColors.TextDim,
+        modifier = Modifier.padding(top = 2.dp)
+    )
+}
+
+private fun statusOf(message: MessageRow, receipts: List<ReceiptRow>, myId: String?): MessageStatus {
+    val others = receipts.filter { it.message_id == message.id && it.user_id != myId }
+    return when {
+        others.any { it.read_at != null } -> MessageStatus.READ
+        others.any { it.delivered_at != null } -> MessageStatus.DELIVERED
+        else -> MessageStatus.SENT
     }
 }
 

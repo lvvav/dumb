@@ -27,7 +27,9 @@ data class MessageRow(
     val created_at: String? = null,
     val reply_to: String? = null,
     val edited_at: String? = null,
-    val deleted: Boolean = false
+    val deleted: Boolean = false,
+    val pinned_at: String? = null,
+    val forwarded: Boolean = false
 )
 
 // Строка для списка чатов в интерфейсе: название уже вычислено.
