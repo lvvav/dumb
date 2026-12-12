@@ -46,7 +46,8 @@ jobs:
 
       - name: Name the APK by tag
         run: |
-          echo "TAG=${{ inputs.tag || github.ref_name }}" >> "$GITHUB_ENV"
+          TAG="${{ inputs.tag || github.ref_name }}"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
           cp app/build/outputs/apk/release/app-release.apk "dumb-${TAG#v}.apk"
 
       - uses: softprops/action-gh-release@v2
