@@ -20,6 +20,25 @@ android {
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 
+    // Подпись: постоянный ключ из секретов CI, иначе обновления не установятся поверх друг друга.
+    // Без секретов (локальная сборка) используется debug-ключ.
+    signingConfigs {
+        create("stable") {
+            val ks = System.getenv("KEYSTORE_PATH")
+            if (ks != null) {
+                storeFile = file(ks)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig = if (System.getenv("KEYSTORE_PATH") != null) signingConfigs.getByName("stable") else signingConfigs.getByName("debug")
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

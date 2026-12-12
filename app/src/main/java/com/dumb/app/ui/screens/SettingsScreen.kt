@@ -275,6 +275,8 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
                     }
                 }
 
+                item { UpdateSection(version) }
+
                 // ---------- О приложении ----------
                 item {
                     SettingsGroup("О приложении") {
@@ -352,7 +354,7 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
 }
 
 @Composable
-private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column {
         Text(title.uppercase(), style = MaterialTheme.typography.labelSmall, color = DumbColors.TextDim, modifier = Modifier.padding(start = 16.dp, bottom = 6.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(DumbColors.Surface), content = content)
@@ -410,7 +412,7 @@ private fun ValueRow(icon: ImageVector, title: String, value: String, onClick: (
 }
 
 @Composable
-private fun ActionRow(icon: ImageVector, title: String, color: Color = Color.Unspecified, onClick: () -> Unit) {
+internal fun ActionRow(icon: ImageVector, title: String, color: Color = Color.Unspecified, onClick: () -> Unit) {
     val tint = if (color == Color.Unspecified) MaterialTheme.colorScheme.onBackground else color
     Row(
         Modifier.fillMaxWidth().pressScale(onClick).padding(horizontal = 16.dp, vertical = 14.dp),
