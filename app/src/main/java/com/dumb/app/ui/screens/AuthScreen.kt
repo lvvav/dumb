@@ -1,8 +1,15 @@
 package com.dumb.app.ui.screens
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.animateFloatAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -11,12 +18,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dumb.app.data.AuthRepository
+import com.dumb.app.ui.CrossfadeText
 import com.dumb.app.ui.pressScale
 import com.dumb.app.ui.theme.DumbColors
-import com.dumb.app.ui.CrossfadeText
 import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.sin
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,19 +56,32 @@ fun AuthScreen(onLoggedIn: () -> Unit) {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(28.dp),
-        verticalArrangement = Arrangement.Center
+        modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Dumb", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "Общайся голосом, видео и словами. Без лишнего шума.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = DumbColors.TextDim
-        )
-        Spacer(Modifier.height(32.dp))
+        // Верхняя часть: логотип-волна и название занимают свободное место
+        Column(
+            Modifier.weight(1f),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            WaveLogo(Modifier.size(132.dp))
+            Spacer(Modifier.height(28.dp))
+            Text(
+                "Dumb",
+                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "Общайся голосом, видео и словами.\nБез лишнего шума.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = DumbColors.TextDim,
+                textAlign = TextAlign.Center
+            )
+        }
 
-        // Вход через Google
+        // Нижняя часть: вход
         Box(
             Modifier
                 .fillMaxWidth()
@@ -68,8 +95,14 @@ fun AuthScreen(onLoggedIn: () -> Unit) {
         }
 
         Spacer(Modifier.height(24.dp))
-        Text("или по почте", style = MaterialTheme.typography.bodyMedium, color = DumbColors.TextDim)
-        Spacer(Modifier.height(16.dp))
+        Text(
+            "или по почте",
+            style = MaterialTheme.typography.bodyMedium,
+            color = DumbColors.TextDim,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(14.dp))
 
         OutlinedTextField(
             value = email,
@@ -77,6 +110,7 @@ fun AuthScreen(onLoggedIn: () -> Unit) {
             enabled = !codeSent && !busy,
             singleLine = true,
             label = { Text("Почта") },
+            shape = RoundedCornerShape(18.dp),
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -87,7 +121,8 @@ fun AuthScreen(onLoggedIn: () -> Unit) {
                 onValueChange = { code = it.filter { c -> c.isDigit() }.take(8) },
                 enabled = !busy,
                 singleLine = true,
-                label = { Text("Код") },
+                label = { Text("Код из письма") },
+                shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -127,5 +162,33 @@ fun AuthScreen(onLoggedIn: () -> Unit) {
                 color = if (busy) MaterialTheme.colorScheme.onSurface else Color.Black
             )
         }
+    }
+}
+
+// Логотип: две белые волны, которые медленно плывут. Тот же мотив, что и иконка приложения.
+@Composable
+private fun WaveLogo(modifier: Modifier) {
+    val transition = rememberInfiniteTransition(label = "logo")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2 * PI).toFloat(),
+        animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
+        label = "logoPhase"
+    )
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        fun wave(baseY: Float, amp: Float, shift: Float, color: Color, width: Float) {
+            val path = Path()
+            var x = 0f
+            path.moveTo(0f, baseY + amp * sin(shift))
+            while (x <= w) {
+                path.lineTo(x, baseY + amp * sin((x / w) * 2f * PI.toFloat() + shift))
+                x += 2f
+            }
+            drawPath(path, color, style = Stroke(width = width, cap = StrokeCap.Round))
+        }
+        wave(h * 0.42f, h * 0.14f, phase, Color.White, h * 0.07f)
+        wave(h * 0.62f, h * 0.12f, phase + PI.toFloat() / 2, Color.White.copy(alpha = 0.45f), h * 0.05f)
     }
 }
