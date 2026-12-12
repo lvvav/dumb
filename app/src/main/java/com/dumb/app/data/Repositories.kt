@@ -3,10 +3,11 @@ package com.dumb.app.data
 import com.dumb.app.DumbApp
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
+import kotlinx.serialization.json.*
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.result.*
 import io.github.jan.supabase.realtime.*
-import io.github.jan.supabase.realtime.filter.FilterOperator
+import io.github.jan.supabase.postgrest.query.filter.FilterOperator
 import io.github.jan.supabase.storage.storage
 import java.util.UUID
 import kotlin.time.Duration.Companion.hours
@@ -63,10 +64,11 @@ object ChatRepository {
 
     // Создание чата делает серверная функция create_chat (см. SQL), чтобы обойти ограничения доступа.
     suspend fun createChat(type: String, title: String?, memberIds: List<String>): String =
-        Supa.client.postgrest.rpc(
-            "create_chat",
-            mapOf("p_type" to type, "p_title" to title, "p_members" to memberIds)
-        ).decodeAs<String>()
+        Supa.client.postgrest.rpc("create_chat", buildJsonObject {
+            put("p_type", type)
+            put("p_title", title)
+            putJsonArray("p_members") { memberIds.forEach { add(it) } }
+        }).decodeAs<String>()
 }
 
 object MessageRepository {

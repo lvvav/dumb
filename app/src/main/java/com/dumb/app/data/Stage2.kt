@@ -51,7 +51,10 @@ object Receipts {
 // Закрепление, пересылка и подписки на изменения, которых нет в MessageActions.
 object MessageExtras {
     suspend fun setPinned(messageId: String, pinned: Boolean) {
-        Supa.client.postgrest.rpc("set_pinned", mapOf("p_message" to messageId, "p_pinned" to pinned))
+        Supa.client.postgrest.rpc("set_pinned", buildJsonObject {
+            put("p_message", messageId)
+            put("p_pinned", pinned)
+        })
     }
 
     // Пересылка создаёт копию сообщения в другом чате. Медиа скачивается и загружается заново,
