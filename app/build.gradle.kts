@@ -62,3 +62,4 @@ dependencies {
     implementation("io.ktor:ktor-client-android:3.0.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     // Дальше: Firebase Cloud Messaging, LiveKit Android SDK, CameraX.
+}
