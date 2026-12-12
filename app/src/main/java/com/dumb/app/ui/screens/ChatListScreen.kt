@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import com.dumb.app.data.ChatItem
 import com.dumb.app.data.ChatPrefs
 import com.dumb.app.data.ChatRepository
+import com.dumb.app.data.Demo
+import com.dumb.app.data.GuestMode
 import com.dumb.app.data.Prefs
 import com.dumb.app.ui.CircleButton
 import com.dumb.app.ui.CrossfadeText
@@ -45,9 +47,13 @@ fun ChatListScreen(
     var revision by remember { mutableStateOf(0) }
 
     LaunchedEffect(Unit) {
-        runCatching { ChatRepository.chatItems() }
-            .onSuccess { chats = it }
-            .onFailure { error = it.message }
+        if (GuestMode.enabled) {
+            chats = Demo.chats
+        } else {
+            runCatching { ChatRepository.chatItems() }
+                .onSuccess { chats = it }
+                .onFailure { error = it.message }
+        }
         loading = false
     }
 

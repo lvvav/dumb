@@ -28,5 +28,5 @@ object AuthRepository {
         Supa.client.auth.signOut()
     }
 
-    fun userId(): String? = Supa.client.auth.currentUserOrNull()?.id
+    fun userId(): String? = if (GuestMode.enabled) "guest" else Supa.client.auth.currentUserOrNull()?.id
 }

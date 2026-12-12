@@ -33,7 +33,7 @@ import kotlin.math.sin
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AuthScreen(onLoggedIn: () -> Unit) {
+fun AuthScreen(onLoggedIn: () -> Unit, onGuest: () -> Unit = {}) {
     var email by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     var codeSent by remember { mutableStateOf(false) }
@@ -160,6 +160,10 @@ fun AuthScreen(onLoggedIn: () -> Unit) {
                 style = MaterialTheme.typography.titleMedium,
                 color = if (busy) MaterialTheme.colorScheme.onSurface else Color.Black
             )
+        }
+        Spacer(Modifier.height(8.dp))
+        TextButton(onClick = onGuest, modifier = Modifier.fillMaxWidth()) {
+            Text("Войти как гость", style = MaterialTheme.typography.titleMedium, color = DumbColors.TextDim)
         }
     }
 }

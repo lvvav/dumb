@@ -24,6 +24,7 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.handleDeeplinks
 import io.github.jan.supabase.auth.status.SessionStatus
 import com.dumb.app.data.AuthRepository
+import com.dumb.app.data.GuestMode
 import com.dumb.app.data.PushRegistrar
 import com.dumb.app.data.Supa
 import com.dumb.app.ui.screens.AuthScreen
@@ -127,7 +128,7 @@ private fun DumbRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> Un
         label = "nav"
     ) { s ->
         when (s) {
-            Screen.Login -> AuthScreen(onLoggedIn = { })
+            Screen.Login -> AuthScreen(onLoggedIn = { }, onGuest = { GuestMode.enabled = true; screen = Screen.Chats })
             Screen.Chats -> ChatListScreen(
                 onOpenChat = { id, title -> screen = Screen.Chat(id, title) },
                 onNewChat = { screen = Screen.NewChat },
@@ -146,7 +147,7 @@ private fun DumbRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> Un
             Screen.SetupProfile -> ProfileSetupScreen(onDone = { screen = Screen.Chats })
             Screen.Settings -> SettingsScreen(
                 onBack = { screen = Screen.Chats },
-                onLogout = { scope.launch { runCatching { AuthRepository.signOut() } } }
+                onLogout = { GuestMode.enabled = false; screen = Screen.Login; scope.launch { runCatching { AuthRepository.signOut() } } }
             )
             is Screen.Call -> CallScreen(
                 callId = s.callId,

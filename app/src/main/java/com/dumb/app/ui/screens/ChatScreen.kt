@@ -74,6 +74,8 @@ import com.dumb.app.data.ReceiptRow
 import com.dumb.app.data.Receipts
 import com.dumb.app.data.TypingChannel
 import com.dumb.app.data.MessageRow
+import com.dumb.app.data.GuestMode
+import com.dumb.app.data.Demo
 import com.dumb.app.data.Prefs
 import com.dumb.app.data.ReactionRow
 import com.dumb.app.data.VoiceRecorder
@@ -164,6 +166,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
     }
 
     LaunchedEffect(chatId) {
+        if (GuestMode.enabled) { messages = Demo.messages(chatId); return@LaunchedEffect }
         runCatching { MessageRepository.fetch(chatId) }
             .onSuccess { messages = it }
             .onFailure { error = it.message }
@@ -233,7 +236,9 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
             send { MessageActions.edit(edit.id ?: return@send, text) }
             editing = null
         } else {
-            send { MessageActions.sendText(chatId, text, replyTo?.id) }
+            if (GuestMode.enabled) {
+                messages = messages + MessageRow(id = "local-${System.currentTimeMillis()}", chat_id = chatId, sender_id = "guest", type = "text", body = text, reply_to = replyTo?.id, created_at = java.time.Instant.now().toString())
+            } else send { MessageActions.sendText(chatId, text, replyTo?.id) }
             replyTo = null
         }
         input = ""

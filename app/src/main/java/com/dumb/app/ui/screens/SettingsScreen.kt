@@ -28,6 +28,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.dumb.app.data.Prefs
 import com.dumb.app.data.ProfileRepository
+import com.dumb.app.data.Demo
+import com.dumb.app.data.GuestMode
 import com.dumb.app.data.ProfileRow
 import com.dumb.app.ui.CircleButton
 import com.dumb.app.ui.CrossfadeText
@@ -88,7 +90,10 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
     }
 
-    LaunchedEffect(Unit) { runCatching { ProfileRepository.me() }.onSuccess { profile = it } }
+    LaunchedEffect(Unit) {
+        if (GuestMode.enabled) profile = Demo.profile
+        else runCatching { ProfileRepository.me() }.onSuccess { profile = it }
+    }
 
     val bgPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
