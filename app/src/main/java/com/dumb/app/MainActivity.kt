@@ -69,8 +69,10 @@ class MainActivity : ComponentActivity() {
         val data = i.data ?: return
         if (data.scheme != "dumb") return
         try {
+            val q = (data.query ?: "").take(60)
+            val f = (data.encodedFragment ?: "").take(60)
+            Toast.makeText(this, "Ссылка: ?$q #$f", Toast.LENGTH_LONG).show()
             Supa.client.handleDeeplinks(i)
-            Toast.makeText(this, "Вход: ссылка получена", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Toast.makeText(this, "Вход: ошибка ${e.message}", Toast.LENGTH_LONG).show()
         }
