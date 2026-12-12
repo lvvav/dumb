@@ -2,6 +2,7 @@ package com.dumb.app
 
 import android.Manifest
 import android.content.Intent
+import android.widget.Toast
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -17,6 +18,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.handleDeeplinks
@@ -44,7 +46,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Supa.client.handleDeeplinks(intent)
+        handleAuthLink(intent)
         readCallIntent(intent)
         if (Build.VERSION.SDK_INT >= 33) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         setContent {
@@ -58,8 +60,20 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        Supa.client.handleDeeplinks(intent)
+        handleAuthLink(intent)
         readCallIntent(intent)
+    }
+
+    // Возврат из браузера после входа через Google: передаём ссылку в Supabase и сообщаем результат.
+    private fun handleAuthLink(i: Intent) {
+        val data = i.data ?: return
+        if (data.scheme != "dumb") return
+        try {
+            Supa.client.handleDeeplinks(i)
+            Toast.makeText(this, "Вход: ссылка получена", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Вход: ошибка ${e.message}", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun readCallIntent(i: Intent) {
@@ -73,6 +87,7 @@ class MainActivity : ComponentActivity() {
 private fun DumbRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> Unit) {
     var screen by remember { mutableStateOf<Screen>(Screen.Login) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     // Открытие звонка из уведомления
     LaunchedEffect(pendingCall) {
@@ -85,6 +100,7 @@ private fun DumbRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> Un
     // Экран зависит от входа: вошёл — список чатов, вышел — экран входа.
     LaunchedEffect(Unit) {
         Supa.client.auth.sessionStatus.collect { status ->
+            Toast.makeText(context, "Статус входа: ${status::class.simpleName}", Toast.LENGTH_SHORT).show()
             when (status) {
                 is SessionStatus.Authenticated -> {
                     PushRegistrar.registerCurrent()

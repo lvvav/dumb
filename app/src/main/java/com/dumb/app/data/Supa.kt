@@ -12,7 +12,10 @@ object Supa {
         supabaseUrl = BuildConfig.SUPABASE_URL,
         supabaseKey = BuildConfig.SUPABASE_KEY
     ) {
-        install(Auth)
+        install(Auth) {
+            scheme = "dumb"
+            host = "login-callback"
+        }
         install(Postgrest)
         install(Realtime)
         install(Storage)
