@@ -3,6 +3,7 @@ package com.dumb.app.data
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.result.*
 import io.github.jan.supabase.realtime.*
+import io.github.jan.supabase.realtime.filter.FilterOperator
 import kotlinx.serialization.Serializable
 
 @Serializable

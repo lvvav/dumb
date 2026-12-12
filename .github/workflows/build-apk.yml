@@ -30,6 +30,11 @@ jobs:
       - name: Build debug APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
 
+      - name: Dump supabase class names (debug, only on failure)
+        if: failure()
+        run: |
+          find ~/.gradle/caches -name '*.jar' | grep -iE 'supabase|postgrest|realtime|auth-kt' | while read j; do echo "== $j"; unzip -l "$j" | grep -E 'OTP|FilterOperator' | awk '{print $4}' | head -8; done | head -120
+
       - uses: actions/upload-artifact@v4
         with:
           name: dumb-debug-apk

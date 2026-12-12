@@ -2,6 +2,7 @@ package com.dumb.app.data
 
 import com.dumb.app.data.AuthRepository
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.result.*
 import io.github.jan.supabase.realtime.*
 import io.github.jan.supabase.storage.storage

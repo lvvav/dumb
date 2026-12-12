@@ -2,9 +2,11 @@ package com.dumb.app.data
 
 import com.dumb.app.DumbApp
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.result.*
 import io.github.jan.supabase.realtime.*
+import io.github.jan.supabase.realtime.filter.FilterOperator
 import io.github.jan.supabase.storage.storage
 import java.util.UUID
 import kotlin.time.Duration.Companion.hours
