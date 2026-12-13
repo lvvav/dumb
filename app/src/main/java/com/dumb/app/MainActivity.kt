@@ -31,6 +31,8 @@ import com.dumb.app.ui.screens.CallScreen
 import com.dumb.app.ui.screens.ChatListScreen
 import com.dumb.app.ui.screens.ChatScreen
 import com.dumb.app.ui.screens.NewChatScreen
+import com.dumb.app.ui.screens.FeedScreen
+import com.dumb.app.ui.screens.PostScreen
 import com.dumb.app.ui.screens.ProfileSetupScreen
 import com.dumb.app.data.ProfileRepository
 import com.dumb.app.ui.screens.SettingsScreen
@@ -131,8 +133,11 @@ private fun BloomRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> U
             Screen.Chats -> ChatListScreen(
                 onOpenChat = { id, title -> screen = Screen.Chat(id, title) },
                 onNewChat = { screen = Screen.NewChat },
+                onOpenFeed = { screen = Screen.Feed },
                 onOpenSettings = { screen = Screen.Settings }
             )
+            Screen.Feed -> FeedScreen(onBack = { screen = Screen.Chats }, onOpenPost = { screen = Screen.Post(it) })
+            is Screen.Post -> PostScreen(postId = s.id, onBack = { screen = Screen.Feed })
             Screen.NewChat -> NewChatScreen(
                 onBack = { screen = Screen.Chats },
                 onCreated = { id, title -> screen = Screen.Chat(id, title) }
@@ -166,5 +171,7 @@ sealed interface Screen {
     data object NewChat : Screen { override val depth = 2 }
     data class Chat(val id: String, val title: String) : Screen { override val depth = 2 }
     data object Settings : Screen { override val depth = 2 }
+    data object Feed : Screen { override val depth = 2 }
+    data class Post(val id: String) : Screen { override val depth = 3 }
     data class Call(val callId: String, val chatId: String, val incoming: Boolean) : Screen { override val depth = 3 }
 }

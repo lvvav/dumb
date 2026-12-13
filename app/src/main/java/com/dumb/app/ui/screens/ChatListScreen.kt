@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,7 +37,8 @@ import androidx.compose.material.icons.filled.PushPin
 fun ChatListScreen(
     onOpenChat: (String, String) -> Unit,
     onNewChat: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onOpenFeed: () -> Unit = {}
 ) {
     var chats by remember { mutableStateOf<List<ChatItem>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -62,6 +64,8 @@ fun ChatListScreen(
             topBar = {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     CrossfadeText("Чаты", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
+                    CircleButton(Icons.Filled.Star, "Лента", onOpenFeed)
+                    Spacer(Modifier.width(8.dp))
                     CircleButton(Icons.Filled.Settings, "Настройки", onOpenSettings)
                 }
             },
