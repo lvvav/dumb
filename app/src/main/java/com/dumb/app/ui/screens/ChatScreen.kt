@@ -126,18 +126,20 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                     if (target.sender_id == myId) {
                         TextButton(onClick = {
                             val id = target.id
-                            if (id != null) send {
-                                MessageActions.delete(id)
-                                messages = messages.map { if (it.id == id) it.copy(deleted = true) else it }
+                            if (id != null) scope.launch {
+                                runCatching { MessageActions.delete(id) }
+                                    .onSuccess { messages = messages.map { if (it.id == id) it.copy(deleted = true) else it } }
+                                    .onFailure { error = it.message ?: "Не удалось удалить" }
                             }
                             deleteFor = null
                         }) { Text("Удалить у всех", color = Color(0xFFE5484D)) }
                     }
                     TextButton(onClick = {
                         val id = target.id
-                        if (id != null) send {
-                            MessageActions.hideForMe(id)
-                            messages = messages.filter { it.id != id }
+                        if (id != null) scope.launch {
+                            runCatching { MessageActions.hideForMe(id) }
+                                .onSuccess { messages = messages.filter { it.id != id } }
+                                .onFailure { error = it.message ?: "Не удалось удалить" }
                         }
                         deleteFor = null
                     }) { Text("Удалить у себя") }
