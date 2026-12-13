@@ -1,7 +1,7 @@
 package com.dumb.app.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,19 +25,21 @@ import com.dumb.app.data.AuthRepository
 import com.dumb.app.data.CommentRow
 import com.dumb.app.data.PostRepository
 import com.dumb.app.data.PostRow
+import com.dumb.app.data.PostStats
 import com.dumb.app.data.ProfileRepository
 import com.dumb.app.data.ProfileRow
 import com.dumb.app.ui.AppBottomBar
 import com.dumb.app.ui.AppTab
 import com.dumb.app.ui.CircleButton
 import com.dumb.app.ui.EnterAnimation
+import com.dumb.app.ui.GlassSurface
 import com.dumb.app.ui.pressScale
 import com.dumb.app.ui.theme.BloomColors
 import kotlinx.coroutines.launch
 
-private fun authorName(p: ProfileRow?) = p?.display_name ?: p?.username ?: "Пользователь"
+internal fun authorName(p: ProfileRow?) = p?.display_name ?: p?.username ?: "Пользователь"
 
-private fun timeLabel(iso: String?): String = iso?.take(16)?.replace('T', ' ') ?: ""
+internal fun timeLabel(iso: String?): String = iso?.take(16)?.replace('T', ' ') ?: ""
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,7 +47,7 @@ fun FeedScreen(onBack: () -> Unit, onOpenPost: (String) -> Unit, onTab: (AppTab)
     val scope = rememberCoroutineScope()
     var posts by remember { mutableStateOf<List<PostRow>>(emptyList()) }
     var authors by remember { mutableStateOf<Map<String, ProfileRow>>(emptyMap()) }
-    var counts by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var stats by remember { mutableStateOf<Map<String, PostStats>>(emptyMap()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var composing by remember { mutableStateOf(false) }
@@ -56,13 +59,12 @@ fun FeedScreen(onBack: () -> Unit, onOpenPost: (String) -> Unit, onTab: (AppTab)
         runCatching {
             val list = PostRepository.feed()
             authors = ProfileRepository.byIds(list.map { it.author_id }.distinct())
-            counts = PostRepository.commentCounts(list.map { it.id })
+            stats = PostRepository.stats(list.map { it.id })
             posts = list
             error = null
         }.onFailure { error = it.message }
         loading = false
     }
-
     LaunchedEffect(Unit) { reload() }
 
     EnterAnimation {
@@ -73,14 +75,13 @@ fun FeedScreen(onBack: () -> Unit, onOpenPost: (String) -> Unit, onTab: (AppTab)
                     Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    CircleButton(Icons.Filled.ArrowBack, "Назад", onBack)
-                    Spacer(Modifier.width(14.dp))
                     Text(
                         "Лента",
                         style = MaterialTheme.typography.headlineLarge,
                         color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.weight(1f)
                     )
+                    CircleButton(Icons.Filled.ArrowBack, "Назад", onBack)
                 }
             },
             bottomBar = { AppBottomBar(AppTab.FEED, onTab) },
@@ -111,10 +112,16 @@ fun FeedScreen(onBack: () -> Unit, onOpenPost: (String) -> Unit, onTab: (AppTab)
                         PostCard(
                             post = post,
                             author = authors[post.author_id],
-                            comments = counts[post.id] ?: 0,
+                            stats = stats[post.id] ?: PostStats(),
                             mine = post.author_id == myId,
                             onOpen = { onOpenPost(post.id) },
-                            onDelete = { scope.launch { runCatching { PostRepository.delete(post.id) }; reload() } }
+                            onDelete = { scope.launch { runCatching { PostRepository.delete(post.id) }; reload() } },
+                            onLike = {
+                                scope.launch {
+                                    runCatching { PostRepository.toggleLike(post.id, stats[post.id]?.liked == true) }
+                                    stats = runCatching { PostRepository.stats(posts.map { it.id }) }.getOrDefault(stats)
+                                }
+                            }
                         )
                     }
                 }
@@ -157,45 +164,48 @@ fun FeedScreen(onBack: () -> Unit, onOpenPost: (String) -> Unit, onTab: (AppTab)
 internal fun PostCard(
     post: PostRow,
     author: ProfileRow?,
-    comments: Int,
+    stats: PostStats,
     mine: Boolean,
     onOpen: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onLike: () -> Unit,
+    onArchive: (() -> Unit)? = null
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
-    Column(
-        Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(26.dp))
-            .background(BloomColors.SurfaceHigh)
-            .clickable(onClick = onOpen)
-            .padding(18.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    authorName(author).firstOrNull()?.uppercaseChar()?.toString() ?: "?",
-                    color = Color.Black,
-                    fontWeight = FontWeight.Bold
-                )
+    GlassSurface(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
+        Column(Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        authorName(author).firstOrNull()?.uppercaseChar()?.toString() ?: "?",
+                        color = Color.Black,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(authorName(author), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
+                    Text(timeLabel(post.created_at), style = MaterialTheme.typography.bodySmall, color = BloomColors.TextDim)
+                }
+                if (mine) IconButton(onClick = { confirmDelete = true }) {
+                    Icon(Icons.Filled.Delete, contentDescription = "Удалить пост", tint = Color(0xFFE5484D))
+                }
             }
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(authorName(author), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
-                Text(timeLabel(post.created_at), style = MaterialTheme.typography.bodySmall, color = BloomColors.TextDim)
+            Spacer(Modifier.height(12.dp))
+            Text(post.body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LikePill(liked = stats.liked, count = stats.likes, onClick = onLike)
+                StatPill("💬 ${stats.comments}")
+                StatPill("👁 ${post.views}")
+                Spacer(Modifier.weight(1f))
+                if (onArchive != null) TextButton(onClick = onArchive) {
+                    Text(if (post.archived) "Вернуть" else "В архив", color = BloomColors.TextDim)
+                }
             }
-            if (mine) IconButton(onClick = { confirmDelete = true }) {
-                Icon(Icons.Filled.Delete, contentDescription = "Удалить пост", tint = Color(0xFFE5484D))
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Text(post.body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
-        Spacer(Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            Text("Комментарии: $comments", style = MaterialTheme.typography.labelLarge, color = BloomColors.TextDim)
-            Text("Просмотры: ${post.views}", style = MaterialTheme.typography.labelLarge, color = BloomColors.TextDim)
         }
     }
 
@@ -210,6 +220,30 @@ internal fun PostCard(
     )
 }
 
+@Composable
+private fun LikePill(liked: Boolean, count: Int, onClick: () -> Unit) {
+    val tint = if (liked) Color(0xFFFF4D6D) else BloomColors.TextDim
+    GlassSurface(Modifier.clickable(onClick = onClick), shape = RoundedCornerShape(50.dp)) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Favorite, contentDescription = "Нравится", tint = tint, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("$count", style = MaterialTheme.typography.labelLarge, color = tint)
+        }
+    }
+}
+
+@Composable
+private fun StatPill(text: String) {
+    GlassSurface(shape = RoundedCornerShape(50.dp)) {
+        Text(
+            text,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            style = MaterialTheme.typography.labelLarge,
+            color = BloomColors.TextDim
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PostScreen(postId: String, onBack: () -> Unit) {
@@ -218,6 +252,7 @@ fun PostScreen(postId: String, onBack: () -> Unit) {
     var author by remember { mutableStateOf<ProfileRow?>(null) }
     var comments by remember { mutableStateOf<List<CommentRow>>(emptyList()) }
     var authors by remember { mutableStateOf<Map<String, ProfileRow>>(emptyMap()) }
+    var stats by remember { mutableStateOf(PostStats()) }
     var input by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     val myId = AuthRepository.userId()
@@ -229,6 +264,7 @@ fun PostScreen(postId: String, onBack: () -> Unit) {
             author = ProfileRepository.byIds(listOf(p.author_id))[p.author_id]
             comments = PostRepository.comments(postId)
             authors = ProfileRepository.byIds(comments.map { it.author_id }.distinct())
+            stats = PostRepository.stats(listOf(postId))[postId] ?: PostStats()
             error = null
         }.onFailure { error = it.message }
     }
@@ -252,35 +288,33 @@ fun PostScreen(postId: String, onBack: () -> Unit) {
                 }
             },
             bottomBar = {
-                Row(
-                    Modifier.fillMaxWidth().background(BloomColors.Black).padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                GlassSurface(
+                    Modifier.fillMaxWidth().padding(12.dp),
+                    shape = RoundedCornerShape(28.dp)
                 ) {
-                    OutlinedTextField(
-                        value = input,
-                        onValueChange = { input = it },
-                        placeholder = { Text("Комментарий") },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(24.dp),
-                        maxLines = 4
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    IconButton(
-                        enabled = input.isNotBlank(),
-                        onClick = {
-                            val text = input.trim()
-                            input = ""
-                            scope.launch {
-                                runCatching { PostRepository.addComment(postId, text) }.onFailure { error = it.message }
-                                reload()
-                            }
-                        }
-                    ) {
-                        Icon(
-                            Icons.Filled.Send,
-                            contentDescription = "Отправить",
-                            tint = MaterialTheme.colorScheme.primary
+                    Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = input,
+                            onValueChange = { input = it },
+                            placeholder = { Text("Комментарий") },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(24.dp),
+                            maxLines = 4
                         )
+                        Spacer(Modifier.width(6.dp))
+                        IconButton(
+                            enabled = input.isNotBlank(),
+                            onClick = {
+                                val text = input.trim()
+                                input = ""
+                                scope.launch {
+                                    runCatching { PostRepository.addComment(postId, text) }.onFailure { error = it.message }
+                                    reload()
+                                }
+                            }
+                        ) {
+                            Icon(Icons.Filled.Send, contentDescription = "Отправить", tint = MaterialTheme.colorScheme.primary)
+                        }
                     }
                 }
             }
@@ -292,33 +326,35 @@ fun PostScreen(postId: String, onBack: () -> Unit) {
             ) {
                 post?.let { p ->
                     item {
-                        Column(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
-                                .background(BloomColors.SurfaceHigh).padding(18.dp)
-                        ) {
-                            Text(authorName(author), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
-                            Text(timeLabel(p.created_at), style = MaterialTheme.typography.bodySmall, color = BloomColors.TextDim)
-                            Spacer(Modifier.height(12.dp))
-                            Text(p.body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
-                            Spacer(Modifier.height(14.dp))
-                            Text(
-                                "Просмотры: ${p.views}  ·  Комментарии: ${comments.size}",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = BloomColors.TextDim
-                            )
-                        }
+                        PostCard(
+                            post = p,
+                            author = author,
+                            stats = stats.copy(comments = comments.size),
+                            mine = p.author_id == myId,
+                            onOpen = {},
+                            onDelete = { scope.launch { runCatching { PostRepository.delete(p.id) }; onBack() } },
+                            onLike = {
+                                scope.launch {
+                                    runCatching { PostRepository.toggleLike(p.id, stats.liked) }
+                                    stats = runCatching { PostRepository.stats(listOf(p.id))[p.id] }.getOrNull() ?: stats
+                                }
+                            }
+                        )
                     }
                 }
                 error?.let { item { Text("Ошибка: $it", color = Color(0xFFE5484D)) } }
                 items(comments, key = { it.id }) { c ->
-                    Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                            .background(if (c.author_id == myId) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else BloomColors.Bubble)
-                            .padding(14.dp)
-                    ) {
-                        Text(authorName(authors[c.author_id]), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground)
-                        Spacer(Modifier.height(4.dp))
-                        Text(c.body, color = MaterialTheme.colorScheme.onBackground)
+                    GlassSurface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
+                        Column(Modifier.padding(14.dp)) {
+                            Text(
+                                authorName(authors[c.author_id]),
+                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(c.body, color = MaterialTheme.colorScheme.onBackground)
+                        }
                     }
                 }
             }

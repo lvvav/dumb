@@ -14,7 +14,8 @@ data class PostRow(
     val author_id: String,
     val body: String,
     val views: Int = 0,
-    val created_at: String? = null
+    val created_at: String? = null,
+    val archived: Boolean = false
 )
 
 @Serializable
@@ -26,21 +27,31 @@ data class CommentRow(
     val created_at: String? = null
 )
 
+@Serializable
+data class PostLikeRow(val post_id: String, val user_id: String)
+
+data class PostStats(val likes: Int = 0, val liked: Boolean = false, val comments: Int = 0)
+
 @Serializable private data class NewPost(val author_id: String, val body: String)
 @Serializable private data class NewComment(val post_id: String, val author_id: String, val body: String)
+@Serializable private data class NewLike(val post_id: String, val user_id: String)
 
 object PostRepository {
     private fun myId(): String = AuthRepository.userId() ?: error("Нет входа")
 
     suspend fun feed(): List<PostRow> =
         Supa.client.from("posts").select {
+            filter { eq("archived", false) }
             order("created_at", Order.DESCENDING)
             limit(100)
         }.decodeList<PostRow>()
 
-    suspend fun mine(): List<PostRow> =
+    suspend fun mine(archived: Boolean): List<PostRow> =
         Supa.client.from("posts").select {
-            filter { eq("author_id", myId()) }
+            filter {
+                eq("author_id", myId())
+                eq("archived", archived)
+            }
             order("created_at", Order.DESCENDING)
         }.decodeList<PostRow>()
 
@@ -53,6 +64,10 @@ object PostRepository {
 
     suspend fun delete(id: String) {
         Supa.client.from("posts").delete { filter { eq("id", id) } }
+    }
+
+    suspend fun setArchived(id: String, archived: Boolean) {
+        Supa.client.from("posts").update({ set("archived", archived) }) { filter { eq("id", id) } }
     }
 
     suspend fun markViewed(id: String) {
@@ -69,9 +84,31 @@ object PostRepository {
         Supa.client.from("post_comments").insert(NewComment(postId, myId(), body))
     }
 
-    suspend fun commentCounts(postIds: List<String>): Map<String, Int> {
+    suspend fun toggleLike(postId: String, liked: Boolean) {
+        val me = myId()
+        if (liked) {
+            Supa.client.from("post_likes").delete {
+                filter {
+                    eq("post_id", postId)
+                    eq("user_id", me)
+                }
+            }
+        } else {
+            Supa.client.from("post_likes").insert(NewLike(postId, me))
+        }
+    }
+
+    suspend fun stats(postIds: List<String>): Map<String, PostStats> {
         if (postIds.isEmpty()) return emptyMap()
-        return Supa.client.from("post_comments").select { filter { isIn("post_id", postIds) } }
+        val me = myId()
+        val comments = Supa.client.from("post_comments").select { filter { isIn("post_id", postIds) } }
             .decodeList<CommentRow>().groupingBy { it.post_id }.eachCount()
+        val likes = Supa.client.from("post_likes").select { filter { isIn("post_id", postIds) } }
+            .decodeList<PostLikeRow>()
+        val likeCount = likes.groupingBy { it.post_id }.eachCount()
+        val mine = likes.filter { it.user_id == me }.map { it.post_id }.toSet()
+        return postIds.associateWith { id ->
+            PostStats(likes = likeCount[id] ?: 0, liked = id in mine, comments = comments[id] ?: 0)
+        }
     }
 }

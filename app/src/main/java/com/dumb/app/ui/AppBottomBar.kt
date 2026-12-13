@@ -1,6 +1,5 @@
 package com.dumb.app.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,19 +23,20 @@ enum class AppTab { CHATS, FEED, CONTACTS, PROFILE }
 
 @Composable
 fun AppBottomBar(selected: AppTab, onTab: (AppTab) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
-            .clip(RoundedCornerShape(32.dp))
-            .background(BloomColors.SurfaceHigh)
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceAround,
-        verticalAlignment = Alignment.CenterVertically
+    GlassSurface(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+        shape = RoundedCornerShape(32.dp)
     ) {
-        BarItem(AppTab.CHATS, "Чаты", Icons.Filled.Email, selected, onTab)
-        BarItem(AppTab.CONTACTS, "Контакты", Icons.Filled.Search, selected, onTab)
-        BarItem(AppTab.FEED, "Лента", Icons.Filled.Star, selected, onTab)
-        BarItem(AppTab.PROFILE, "Профиль", Icons.Filled.Person, selected, onTab)
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BarItem(AppTab.CHATS, "Чаты", Icons.Filled.Email, selected, onTab)
+            BarItem(AppTab.CONTACTS, "Контакты", Icons.Filled.Search, selected, onTab)
+            BarItem(AppTab.FEED, "Лента", Icons.Filled.Star, selected, onTab)
+            BarItem(AppTab.PROFILE, "Профиль", Icons.Filled.Person, selected, onTab)
+        }
     }
 }
 

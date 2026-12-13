@@ -1,5 +1,6 @@
 package com.dumb.app.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -8,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,36 +20,44 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.dumb.app.data.PostRepository
 import com.dumb.app.data.PostRow
+import com.dumb.app.data.PostStats
 import com.dumb.app.data.ProfileRepository
 import com.dumb.app.data.ProfileRow
 import com.dumb.app.ui.AppBottomBar
 import com.dumb.app.ui.AppTab
+import com.dumb.app.ui.CircleButton
 import com.dumb.app.ui.EnterAnimation
+import com.dumb.app.ui.GlassSurface
 import com.dumb.app.ui.pressScale
 import com.dumb.app.ui.theme.BloomColors
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfileScreen(onOpenPost: (String) -> Unit, onTab: (AppTab) -> Unit, onNewPost: () -> Unit) {
+fun ProfileScreen(
+    onOpenPost: (String) -> Unit,
+    onTab: (AppTab) -> Unit,
+    onNewPost: () -> Unit,
+    onOpenSettings: () -> Unit
+) {
     val scope = rememberCoroutineScope()
     var me by remember { mutableStateOf<ProfileRow?>(null) }
     var posts by remember { mutableStateOf<List<PostRow>>(emptyList()) }
-    var authorsCache by remember { mutableStateOf<Map<String, ProfileRow>>(emptyMap()) }
-    var counts by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var stats by remember { mutableStateOf<Map<String, PostStats>>(emptyMap()) }
     var archive by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    val myId = me?.id
 
     val reload: suspend () -> Unit = {
         runCatching {
             me = ProfileRepository.me()
-            val list = PostRepository.mine()
+            val list = PostRepository.mine(archive)
             posts = list
-            counts = PostRepository.commentCounts(list.map { it.id })
+            stats = PostRepository.stats(list.map { it.id })
             error = null
         }.onFailure { error = it.message }
     }
-    LaunchedEffect(Unit) { reload() }
+    LaunchedEffect(archive) { reload() }
 
     val name = me?.display_name ?: me?.username ?: "Пользователь"
 
@@ -69,13 +79,26 @@ fun ProfileScreen(onOpenPost: (String) -> Unit, onTab: (AppTab) -> Unit, onNewPo
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
-                    Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(Modifier.weight(1f))
+                        CircleButton(Icons.Filled.Settings, "Настройки", onOpenSettings)
+                    }
+                }
+                item {
+                    Column(
+                        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
                         Box(
                             Modifier.size(104.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(name.firstOrNull()?.uppercaseChar()?.toString() ?: "?", color = Color.Black,
-                                style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+                            Text(
+                                name.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
+                                color = Color.Black,
+                                style = MaterialTheme.typography.displaySmall,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                         Spacer(Modifier.height(12.dp))
                         Text(name, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
@@ -90,19 +113,35 @@ fun ProfileScreen(onOpenPost: (String) -> Unit, onTab: (AppTab) -> Unit, onNewPo
                     }
                 }
                 error?.let { item { Text("Ошибка: $it", color = Color(0xFFE5484D)) } }
-                if (archive) {
-                    item { Text("Архив пока пуст", color = BloomColors.TextDim, modifier = Modifier.padding(16.dp)) }
-                } else if (posts.isEmpty()) {
-                    item { Text("Публикаций пока нет", color = BloomColors.TextDim, modifier = Modifier.padding(16.dp)) }
+                if (posts.isEmpty()) {
+                    item {
+                        Text(
+                            if (archive) "Архив пока пуст" else "Публикаций пока нет",
+                            color = BloomColors.TextDim,
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
                 } else {
                     items(posts, key = { it.id }) { post ->
                         PostCard(
                             post = post,
                             author = me,
-                            comments = counts[post.id] ?: 0,
+                            stats = stats[post.id] ?: PostStats(),
                             mine = true,
                             onOpen = { onOpenPost(post.id) },
-                            onDelete = { scope.launch { runCatching { PostRepository.delete(post.id) }; reload() } }
+                            onDelete = { scope.launch { runCatching { PostRepository.delete(post.id) }; reload() } },
+                            onLike = {
+                                scope.launch {
+                                    runCatching { PostRepository.toggleLike(post.id, stats[post.id]?.liked == true) }
+                                    stats = runCatching { PostRepository.stats(posts.map { it.id }) }.getOrDefault(stats)
+                                }
+                            },
+                            onArchive = {
+                                scope.launch {
+                                    runCatching { PostRepository.setArchived(post.id, !post.archived) }
+                                    reload()
+                                }
+                            }
                         )
                     }
                 }
@@ -113,12 +152,16 @@ fun ProfileScreen(onOpenPost: (String) -> Unit, onTab: (AppTab) -> Unit, onNewPo
 
 @Composable
 private fun TabPill(label: String, active: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.clip(RoundedCornerShape(24.dp))
-            .background(if (active) BloomColors.Outline else BloomColors.SurfaceHigh)
-            .pressScale(onClick)
-            .padding(horizontal = 18.dp, vertical = 10.dp)
+    GlassSurface(
+        Modifier.clickable(onClick = onClick),
+        shape = RoundedCornerShape(24.dp),
+        tint = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else null
     ) {
-        Text(label, color = if (active) MaterialTheme.colorScheme.onBackground else BloomColors.TextDim, fontWeight = FontWeight.SemiBold)
+        Text(
+            label,
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+            color = if (active) MaterialTheme.colorScheme.onBackground else BloomColors.TextDim,
+            fontWeight = FontWeight.SemiBold
+        )
     }
 }

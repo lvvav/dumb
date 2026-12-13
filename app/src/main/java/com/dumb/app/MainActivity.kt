@@ -140,7 +140,12 @@ private fun BloomRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> U
                 onOpenSettings = { screen = Screen.Settings }
             )
             Screen.Feed -> FeedScreen(onBack = { screen = Screen.Chats }, onOpenPost = { screen = Screen.Post(it) }, onTab = { screen = tabScreen(it) })
-            Screen.Profile -> ProfileScreen(onOpenPost = { screen = Screen.Post(it) }, onTab = { screen = tabScreen(it) }, onNewPost = { screen = Screen.Feed })
+            Screen.Profile -> ProfileScreen(
+                onOpenPost = { screen = Screen.Post(it) },
+                onTab = { screen = tabScreen(it) },
+                onNewPost = { screen = Screen.Feed },
+                onOpenSettings = { screen = Screen.Settings }
+            )
             is Screen.Post -> PostScreen(postId = s.id, onBack = { screen = Screen.Feed })
             Screen.NewChat -> NewChatScreen(
                 onBack = { screen = Screen.Chats },
