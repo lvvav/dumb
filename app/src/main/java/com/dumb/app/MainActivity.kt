@@ -33,6 +33,8 @@ import com.dumb.app.ui.screens.ChatScreen
 import com.dumb.app.ui.screens.NewChatScreen
 import com.dumb.app.ui.screens.FeedScreen
 import com.dumb.app.ui.screens.PostScreen
+import com.dumb.app.ui.screens.ProfileScreen
+import com.dumb.app.ui.AppTab
 import com.dumb.app.ui.screens.ProfileSetupScreen
 import com.dumb.app.data.ProfileRepository
 import com.dumb.app.ui.screens.SettingsScreen
@@ -134,9 +136,11 @@ private fun BloomRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> U
                 onOpenChat = { id, title -> screen = Screen.Chat(id, title) },
                 onNewChat = { screen = Screen.NewChat },
                 onOpenFeed = { screen = Screen.Feed },
+                onTab = { screen = tabScreen(it) },
                 onOpenSettings = { screen = Screen.Settings }
             )
-            Screen.Feed -> FeedScreen(onBack = { screen = Screen.Chats }, onOpenPost = { screen = Screen.Post(it) })
+            Screen.Feed -> FeedScreen(onBack = { screen = Screen.Chats }, onOpenPost = { screen = Screen.Post(it) }, onTab = { screen = tabScreen(it) })
+            Screen.Profile -> ProfileScreen(onOpenPost = { screen = Screen.Post(it) }, onTab = { screen = tabScreen(it) }, onNewPost = { screen = Screen.Feed })
             is Screen.Post -> PostScreen(postId = s.id, onBack = { screen = Screen.Feed })
             Screen.NewChat -> NewChatScreen(
                 onBack = { screen = Screen.Chats },
@@ -163,6 +167,13 @@ private fun BloomRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> U
     }
 }
 
+private fun tabScreen(tab: AppTab): Screen = when (tab) {
+    AppTab.CHATS -> Screen.Chats
+    AppTab.FEED -> Screen.Feed
+    AppTab.CONTACTS -> Screen.NewChat
+    AppTab.PROFILE -> Screen.Profile
+}
+
 sealed interface Screen {
     val depth: Int
     data object Login : Screen { override val depth = 0 }
@@ -172,6 +183,7 @@ sealed interface Screen {
     data class Chat(val id: String, val title: String) : Screen { override val depth = 2 }
     data object Settings : Screen { override val depth = 2 }
     data object Feed : Screen { override val depth = 2 }
+    data object Profile : Screen { override val depth = 2 }
     data class Post(val id: String) : Screen { override val depth = 3 }
     data class Call(val callId: String, val chatId: String, val incoming: Boolean) : Screen { override val depth = 3 }
 }

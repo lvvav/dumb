@@ -23,6 +23,8 @@ import com.dumb.app.data.ChatItem
 import com.dumb.app.data.ChatPrefs
 import com.dumb.app.data.ChatRepository
 import com.dumb.app.data.Prefs
+import com.dumb.app.ui.AppBottomBar
+import com.dumb.app.ui.AppTab
 import com.dumb.app.ui.CircleButton
 import com.dumb.app.ui.CrossfadeText
 import com.dumb.app.ui.EnterAnimation
@@ -38,7 +40,8 @@ fun ChatListScreen(
     onOpenChat: (String, String) -> Unit,
     onNewChat: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenFeed: () -> Unit = {}
+    onOpenFeed: () -> Unit = {},
+    onTab: (AppTab) -> Unit = {}
 ) {
     var chats by remember { mutableStateOf<List<ChatItem>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -69,6 +72,7 @@ fun ChatListScreen(
                     CircleButton(Icons.Filled.Settings, "Настройки", onOpenSettings)
                 }
             },
+            bottomBar = { AppBottomBar(AppTab.CHATS, onTab) },
             floatingActionButton = {
                 Box(
                     Modifier.size(60.dp).pressScale(onNewChat).clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.primary),

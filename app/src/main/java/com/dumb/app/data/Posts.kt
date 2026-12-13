@@ -38,6 +38,12 @@ object PostRepository {
             limit(100)
         }.decodeList<PostRow>()
 
+    suspend fun mine(): List<PostRow> =
+        Supa.client.from("posts").select {
+            filter { eq("author_id", myId()) }
+            order("created_at", Order.DESCENDING)
+        }.decodeList<PostRow>()
+
     suspend fun get(id: String): PostRow =
         Supa.client.from("posts").select { filter { eq("id", id) } }.decodeSingle<PostRow>()
 

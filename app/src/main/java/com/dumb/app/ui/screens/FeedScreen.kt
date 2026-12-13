@@ -26,6 +26,8 @@ import com.dumb.app.data.PostRepository
 import com.dumb.app.data.PostRow
 import com.dumb.app.data.ProfileRepository
 import com.dumb.app.data.ProfileRow
+import com.dumb.app.ui.AppBottomBar
+import com.dumb.app.ui.AppTab
 import com.dumb.app.ui.CircleButton
 import com.dumb.app.ui.EnterAnimation
 import com.dumb.app.ui.pressScale
@@ -38,7 +40,7 @@ private fun timeLabel(iso: String?): String = iso?.take(16)?.replace('T', ' ') ?
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FeedScreen(onBack: () -> Unit, onOpenPost: (String) -> Unit) {
+fun FeedScreen(onBack: () -> Unit, onOpenPost: (String) -> Unit, onTab: (AppTab) -> Unit = {}) {
     val scope = rememberCoroutineScope()
     var posts by remember { mutableStateOf<List<PostRow>>(emptyList()) }
     var authors by remember { mutableStateOf<Map<String, ProfileRow>>(emptyMap()) }
@@ -81,6 +83,7 @@ fun FeedScreen(onBack: () -> Unit, onOpenPost: (String) -> Unit) {
                     )
                 }
             },
+            bottomBar = { AppBottomBar(AppTab.FEED, onTab) },
             floatingActionButton = {
                 Box(
                     Modifier.size(60.dp).pressScale { composing = true }
@@ -151,7 +154,7 @@ fun FeedScreen(onBack: () -> Unit, onOpenPost: (String) -> Unit) {
 }
 
 @Composable
-private fun PostCard(
+internal fun PostCard(
     post: PostRow,
     author: ProfileRow?,
     comments: Int,
