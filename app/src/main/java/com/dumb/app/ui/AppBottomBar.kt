@@ -6,7 +6,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +32,6 @@ fun AppBottomBar(selected: AppTab, onTab: (AppTab) -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             BarItem(AppTab.CHATS, "Чаты", Icons.Filled.Email, selected, onTab)
-            BarItem(AppTab.CONTACTS, "Контакты", Icons.Filled.Search, selected, onTab)
             BarItem(AppTab.FEED, "Лента", Icons.Filled.Star, selected, onTab)
             BarItem(AppTab.PROFILE, "Профиль", Icons.Filled.Person, selected, onTab)
         }

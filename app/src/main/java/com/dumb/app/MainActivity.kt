@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -95,6 +96,11 @@ private fun BloomRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> U
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
+    // Системная кнопка «назад» ведёт на предыдущий экран, а не выкидывает из приложения
+    BackHandler(enabled = screen != Screen.Chats && screen != Screen.Login && screen != Screen.SetupProfile) {
+        screen = backTarget(screen)
+    }
+
     // Открытие звонка из уведомления
     LaunchedEffect(pendingCall) {
         pendingCall?.let { (callId, chatId) ->
@@ -170,6 +176,11 @@ private fun BloomRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> U
             )
         }
     }
+}
+
+private fun backTarget(s: Screen): Screen = when (s) {
+    is Screen.Post -> Screen.Feed
+    else -> Screen.Chats
 }
 
 private fun tabScreen(tab: AppTab): Screen = when (tab) {

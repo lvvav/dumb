@@ -65,7 +65,7 @@ fun ChatListScreen(
         Scaffold(
             containerColor = BloomColors.Black,
             topBar = {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     CrossfadeText("Чаты", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
                     CircleButton(Icons.Filled.Star, "Лента", onOpenFeed)
                     Spacer(Modifier.width(8.dp))
@@ -131,8 +131,11 @@ private fun ChatRow(chat: ChatItem, compact: Boolean, modifier: Modifier, onClic
     Row(
         modifier
             .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(26.dp))
+            .background(Color(0x33FFFFFF))
             .combinedClickable(onClick = onClick, onLongClick = onLong)
-            .padding(horizontal = 20.dp, vertical = if (compact) 6.dp else 12.dp),
+            .padding(horizontal = 14.dp, vertical = if (compact) 6.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
