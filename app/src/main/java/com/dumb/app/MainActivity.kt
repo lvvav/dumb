@@ -165,6 +165,7 @@ private fun BloomRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> U
             )
             Screen.SetupProfile -> ProfileSetupScreen(onDone = { screen = Screen.Chats })
             Screen.Settings -> SettingsScreen(
+                onTab = { screen = tabScreen(it) },
                 onBack = { screen = Screen.Chats },
                 onLogout = { scope.launch { runCatching { AuthRepository.signOut() } } }
             )
@@ -188,6 +189,7 @@ private fun tabScreen(tab: AppTab): Screen = when (tab) {
     AppTab.FEED -> Screen.Feed
     AppTab.CONTACTS -> Screen.NewChat
     AppTab.PROFILE -> Screen.Profile
+    AppTab.SETTINGS -> Screen.Settings
 }
 
 sealed interface Screen {

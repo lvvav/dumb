@@ -1,5 +1,8 @@
 package com.dumb.app.ui.screens
 
+import com.dumb.app.ui.AppBottomBar
+import com.dumb.app.ui.AppTab
+import com.dumb.app.ui.GlassSurface
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -48,7 +51,7 @@ private fun formatMb(bytes: Long): String = "%.1f МБ".format(bytes / 1024.0 / 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit, onTab: (AppTab) -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -103,6 +106,7 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
     EnterAnimation {
         Scaffold(
             containerColor = BloomColors.Black,
+            bottomBar = { AppBottomBar(AppTab.SETTINGS, onTab) },
             topBar = {
                 Row(Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     CircleButton(Icons.AutoMirrored.Filled.ArrowBack, "Назад", onBack)
@@ -357,7 +361,23 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
 internal fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column {
         Text(title.uppercase(), style = MaterialTheme.typography.labelSmall, color = BloomColors.TextDim, modifier = Modifier.padding(start = 16.dp, bottom = 6.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(BloomColors.Surface), content = content)
+        GlassSurface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+            Column { content() }
+        }
+    }
+}
+
+private val TilePalette = listOf(
+    Color(0xFF3B82F6), Color(0xFF22C55E), Color(0xFFF59E0B), Color(0xFFEF4444),
+    Color(0xFF8B5CF6), Color(0xFF06B6D4), Color(0xFFEC4899), Color(0xFF64748B)
+)
+
+private fun tileColor(title: String): Color = TilePalette[(title.hashCode() and 0x7fffffff) % TilePalette.size]
+
+@Composable
+private fun IconTile(icon: ImageVector, color: Color) {
+    Box(Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(color), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -369,7 +389,7 @@ private fun Divider() {
 @Composable
 private fun SwitchRow(icon: ImageVector, title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground)
+        IconTile(icon, tileColor(title))
         Spacer(Modifier.width(16.dp))
         Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
         Switch(
@@ -391,7 +411,7 @@ private fun ArrowRow(icon: ImageVector, title: String, onClick: () -> Unit) {
         Modifier.fillMaxWidth().pressScale(onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground)
+        IconTile(icon, tileColor(title))
         Spacer(Modifier.width(16.dp))
         CrossfadeText(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = BloomColors.TextDim)
@@ -404,7 +424,7 @@ private fun ValueRow(icon: ImageVector, title: String, value: String, onClick: (
         Modifier.fillMaxWidth().pressScale(onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground)
+        IconTile(icon, tileColor(title))
         Spacer(Modifier.width(16.dp))
         Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
         Text(value, style = MaterialTheme.typography.bodyMedium, color = BloomColors.TextDim)
@@ -418,7 +438,7 @@ internal fun ActionRow(icon: ImageVector, title: String, color: Color = Color.Un
         Modifier.fillMaxWidth().pressScale(onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = tint)
+        IconTile(icon, if (color == Color.Unspecified) tileColor(title) else color)
         Spacer(Modifier.width(16.dp))
         Text(title, style = MaterialTheme.typography.bodyLarge, color = tint)
     }

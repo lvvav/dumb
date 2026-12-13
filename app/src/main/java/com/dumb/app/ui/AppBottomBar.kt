@@ -6,7 +6,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,7 +19,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.dumb.app.ui.theme.BloomColors
 
-enum class AppTab { CHATS, FEED, CONTACTS, PROFILE }
+enum class AppTab { CHATS, FEED, CONTACTS, PROFILE, SETTINGS }
 
 @Composable
 fun AppBottomBar(selected: AppTab, onTab: (AppTab) -> Unit) {
@@ -32,7 +33,8 @@ fun AppBottomBar(selected: AppTab, onTab: (AppTab) -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             BarItem(AppTab.CHATS, "Чаты", Icons.Filled.Email, selected, onTab)
-            BarItem(AppTab.FEED, "Лента", Icons.Filled.Star, selected, onTab)
+            BarItem(AppTab.CONTACTS, "Контакты", Icons.Filled.Group, selected, onTab)
+            BarItem(AppTab.SETTINGS, "Настройки", Icons.Filled.Settings, selected, onTab)
             BarItem(AppTab.PROFILE, "Профиль", Icons.Filled.Person, selected, onTab)
         }
     }
