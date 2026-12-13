@@ -7,6 +7,9 @@ import io.github.jan.supabase.postgrest.query.filter.FilterOperator
 import kotlinx.serialization.Serializable
 
 @Serializable
+data class HiddenRow(val message_id: String, val user_id: String)
+
+@Serializable
 data class ReactionRow(val message_id: String, val user_id: String, val emoji: String)
 
 // Действия над сообщениями: ответ, редактирование, удаление, реакции, изменения в реальном времени.
@@ -29,6 +32,18 @@ object MessageActions {
     // Удалённое сообщение остаётся в истории как «Сообщение удалено», чтобы не ломать ответы.
     suspend fun delete(messageId: String) {
         Supa.client.from("messages").update({ set("deleted", true) }) { filter { eq("id", messageId) } }
+    }
+
+    // Удаление только у себя: сообщение скрывается для текущего пользователя.
+    suspend fun hideForMe(messageId: String) {
+        val me = AuthRepository.userId() ?: return
+        Supa.client.from("message_hidden").insert(HiddenRow(messageId, me))
+    }
+
+    suspend fun hiddenIds(): Set<String> {
+        val me = AuthRepository.userId() ?: return emptySet()
+        return Supa.client.from("message_hidden").select { filter { eq("user_id", me) } }
+            .decodeList<HiddenRow>().map { it.message_id }.toSet()
     }
 
     suspend fun reactions(messageIds: List<String>): List<ReactionRow> {

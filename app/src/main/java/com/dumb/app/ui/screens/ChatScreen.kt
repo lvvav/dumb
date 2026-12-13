@@ -115,6 +115,37 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
     var searchOn by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var forwardFor by remember { mutableStateOf<MessageRow?>(null) }
+    var deleteFor by remember { mutableStateOf<MessageRow?>(null) }
+    deleteFor?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deleteFor = null },
+            title = { Text("Удалить сообщение?") },
+            text = { Text("Удалить только у себя или у всех в чате?") },
+            confirmButton = {
+                Column {
+                    if (target.sender_id == myId) {
+                        TextButton(onClick = {
+                            val id = target.id
+                            if (id != null) send {
+                                MessageActions.delete(id)
+                                messages = messages.map { if (it.id == id) it.copy(deleted = true) else it }
+                            }
+                            deleteFor = null
+                        }) { Text("Удалить у всех", color = Color(0xFFE5484D)) }
+                    }
+                    TextButton(onClick = {
+                        val id = target.id
+                        if (id != null) send {
+                            MessageActions.hideForMe(id)
+                            messages = messages.filter { it.id != id }
+                        }
+                        deleteFor = null
+                    }) { Text("Удалить у себя") }
+                }
+            },
+            dismissButton = { TextButton(onClick = { deleteFor = null }) { Text("Отмена") } }
+        )
+    }
     var forwardTargets by remember { mutableStateOf<List<ChatItem>>(emptyList()) }
     val typing = remember(chatId) { TypingChannel(chatId) }
     LaunchedEffect(typingUser) {
@@ -165,7 +196,10 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
 
     LaunchedEffect(chatId) {
         runCatching { MessageRepository.fetch(chatId) }
-            .onSuccess { messages = it }
+            .onSuccess {
+                val hidden = runCatching { MessageActions.hiddenIds() }.getOrDefault(emptySet())
+                messages = it.filter { m -> m.id !in hidden }
+            }
             .onFailure { error = it.message }
         reloadReactions()
         reloadReceipts()
@@ -499,13 +533,9 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                         menuFor = null
                     }
                 }
-                if (msg.sender_id == myId && !msg.deleted) {
+                if (!msg.deleted) {
                     MenuItem(Icons.Filled.Delete, "Удалить", Color(0xFFE5484D)) {
-                        val id = msg.id
-                        if (id != null) send {
-                            MessageActions.delete(id)
-                            messages = messages.map { if (it.id == id) it.copy(deleted = true) else it }
-                        }
+                        deleteFor = msg
                         menuFor = null
                     }
                 }
