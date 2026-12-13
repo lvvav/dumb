@@ -15,6 +15,7 @@ object Supa {
         install(Auth) {
             scheme = "bloom"
             host = "login-callback"
+            sessionManager = PrefsSessionManager()
         }
         install(Postgrest)
         install(Realtime)
