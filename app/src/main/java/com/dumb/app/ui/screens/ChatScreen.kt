@@ -284,7 +284,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
             Scaffold(
                 containerColor = if (background != null) Color.Transparent else BloomColors.Black,
                 topBar = {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         CircleButton(Icons.AutoMirrored.Filled.ArrowBack, "Назад", onBack)
                         if (searchOn) {
                             BasicTextField(
