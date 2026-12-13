@@ -2,7 +2,7 @@ package com.dumb.app
 
 import android.app.Application
 
-class DumbApp : Application() {
+class BloomApp : Application() {
     override fun onCreate() {
         super.onCreate()
         app = this

@@ -74,8 +74,6 @@ import com.dumb.app.data.ReceiptRow
 import com.dumb.app.data.Receipts
 import com.dumb.app.data.TypingChannel
 import com.dumb.app.data.MessageRow
-import com.dumb.app.data.GuestMode
-import com.dumb.app.data.Demo
 import com.dumb.app.data.Prefs
 import com.dumb.app.data.ReactionRow
 import com.dumb.app.data.VoiceRecorder
@@ -86,7 +84,7 @@ import com.dumb.app.ui.IconSwap
 import com.dumb.app.ui.RotatingIconButton
 import com.dumb.app.ui.animatedColor
 import com.dumb.app.ui.pressScale
-import com.dumb.app.ui.theme.DumbColors
+import com.dumb.app.ui.theme.BloomColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
@@ -166,7 +164,6 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
     }
 
     LaunchedEffect(chatId) {
-        if (GuestMode.enabled) { messages = Demo.messages(chatId); return@LaunchedEffect }
         runCatching { MessageRepository.fetch(chatId) }
             .onSuccess { messages = it }
             .onFailure { error = it.message }
@@ -236,9 +233,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
             send { MessageActions.edit(edit.id ?: return@send, text) }
             editing = null
         } else {
-            if (GuestMode.enabled) {
-                messages = messages + MessageRow(id = "local-${System.currentTimeMillis()}", chat_id = chatId, sender_id = "guest", type = "text", body = text, reply_to = replyTo?.id, created_at = java.time.Instant.now().toString())
-            } else send { MessageActions.sendText(chatId, text, replyTo?.id) }
+            send { MessageActions.sendText(chatId, text, replyTo?.id) }
             replyTo = null
         }
         input = ""
@@ -251,7 +246,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                 AsyncImage(model = background, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
             Scaffold(
-                containerColor = if (background != null) Color.Transparent else DumbColors.Black,
+                containerColor = if (background != null) Color.Transparent else BloomColors.Black,
                 topBar = {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         CircleButton(Icons.AutoMirrored.Filled.ArrowBack, "Назад", onBack)
@@ -264,7 +259,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                 cursorBrush = SolidColor(MaterialTheme.colorScheme.onBackground),
                                 modifier = Modifier.weight(1f).padding(start = 12.dp),
                                 decorationBox = { inner ->
-                                    if (query.isEmpty()) Text("Поиск в чате", color = DumbColors.TextDim)
+                                    if (query.isEmpty()) Text("Поиск в чате", color = BloomColors.TextDim)
                                     inner()
                                 }
                             )
@@ -276,7 +271,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                     color = MaterialTheme.colorScheme.onBackground
                                 )
                                 if (typingUser != null) {
-                                    Text("печатает…", style = MaterialTheme.typography.labelSmall, color = DumbColors.TextDim)
+                                    Text("печатает…", style = MaterialTheme.typography.labelSmall, color = BloomColors.TextDim)
                                 }
                             }
                         }
@@ -299,19 +294,19 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                         val banner = editing ?: replyTo
                         if (banner != null) {
                             Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(14.dp)).background(DumbColors.Surface).padding(10.dp),
+                                Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(14.dp)).background(BloomColors.Surface).padding(10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(if (editing != null) Icons.Filled.Edit else Icons.AutoMirrored.Filled.Reply, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground)
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(if (editing != null) "Изменение" else "Ответ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onBackground)
-                                    Text(previewOf(banner), maxLines = 1, color = DumbColors.TextDim, style = MaterialTheme.typography.bodyMedium)
+                                    Text(previewOf(banner), maxLines = 1, color = BloomColors.TextDim, style = MaterialTheme.typography.bodyMedium)
                                 }
                                 Icon(
                                     Icons.Filled.Close,
                                     contentDescription = "Отмена",
-                                    tint = DumbColors.TextDim,
+                                    tint = BloomColors.TextDim,
                                     modifier = Modifier.pressScale {
                                         replyTo = null
                                         editing = null
@@ -328,16 +323,16 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(24.dp))
-                                    .background(DumbColors.Surface)
-                                    .border(1.dp, DumbColors.Outline, RoundedCornerShape(24.dp))
+                                    .background(BloomColors.Surface)
+                                    .border(1.dp, BloomColors.Outline, RoundedCornerShape(24.dp))
                                     .padding(horizontal = 16.dp, vertical = 12.dp),
                                 contentAlignment = Alignment.CenterStart
                             ) {
                                 when {
                                     holding && currentMode == ComposerMode.VOICE -> RecordingBar(recorder)
-                                    holding -> Text("Запись кружка…", color = DumbColors.TextDim, style = MaterialTheme.typography.bodyLarge)
+                                    holding -> Text("Запись кружка…", color = BloomColors.TextDim, style = MaterialTheme.typography.bodyLarge)
                                     else -> {
-                                        if (input.isEmpty()) Text("Сообщение", color = DumbColors.TextDim, style = MaterialTheme.typography.bodyLarge)
+                                        if (input.isEmpty()) Text("Сообщение", color = BloomColors.TextDim, style = MaterialTheme.typography.bodyLarge)
                                         BasicTextField(
                                             value = input,
                                             onValueChange = {
@@ -412,12 +407,12 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                     pinned?.let { p ->
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
-                                .clip(RoundedCornerShape(14.dp)).background(DumbColors.Surface).padding(10.dp),
+                                .clip(RoundedCornerShape(14.dp)).background(BloomColors.Surface).padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(Icons.Filled.Star, contentDescription = "Закреплено", tint = accent)
                             Spacer(Modifier.width(10.dp))
-                            Text(previewOf(p), maxLines = 1, color = DumbColors.TextDim, style = MaterialTheme.typography.bodyMedium)
+                            Text(previewOf(p), maxLines = 1, color = BloomColors.TextDim, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                     LazyColumn(
@@ -464,7 +459,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
     menuFor?.let { msg ->
         ModalBottomSheet(
             onDismissRequest = { menuFor = null },
-            containerColor = DumbColors.Surface,
+            containerColor = BloomColors.Surface,
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         ) {
             Column(Modifier.padding(bottom = 28.dp)) {
@@ -521,7 +516,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
     forwardFor?.let { src ->
         ModalBottomSheet(
             onDismissRequest = { forwardFor = null },
-            containerColor = DumbColors.Surface,
+            containerColor = BloomColors.Surface,
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         ) {
             Column(Modifier.padding(bottom = 28.dp)) {
@@ -533,7 +528,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                     }
                 }
                 if (forwardTargets.isEmpty()) {
-                    Text("Нет других чатов", color = DumbColors.TextDim, modifier = Modifier.padding(horizontal = 20.dp))
+                    Text("Нет других чатов", color = BloomColors.TextDim, modifier = Modifier.padding(horizontal = 20.dp))
                 }
             }
         }
@@ -542,7 +537,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
     if (showAttach) {
         ModalBottomSheet(
             onDismissRequest = { showAttach = false },
-            containerColor = DumbColors.Surface,
+            containerColor = BloomColors.Surface,
             shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
         ) {
             Row(Modifier.fillMaxWidth().padding(vertical = 24.dp, horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -614,7 +609,7 @@ private fun MessageBubble(
                 Box(
                     Modifier
                         .clip(shape)
-                        .background(if (mine) accent else DumbColors.Bubble)
+                        .background(if (mine) accent else BloomColors.Bubble)
                         .combinedClickable(onClick = {}, onLongClick = onLong)
                         .padding(horizontal = 12.dp, vertical = 10.dp)
                 ) {
@@ -625,7 +620,7 @@ private fun MessageBubble(
                             }
                         }
                         when {
-                            message.deleted -> Text("Сообщение удалено", style = MaterialTheme.typography.bodyLarge.copy(fontStyle = FontStyle.Italic), color = DumbColors.TextDim)
+                            message.deleted -> Text("Сообщение удалено", style = MaterialTheme.typography.bodyLarge.copy(fontStyle = FontStyle.Italic), color = BloomColors.TextDim)
                             kind == MessageKind.TEXT -> Text(
                                 message.body.orEmpty(),
                                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = (16 * Prefs.textScale).sp),
@@ -659,7 +654,7 @@ private fun Reactions(reactions: List<ReactionRow>, myId: String?, onReact: (Str
     Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         reactions.groupBy { it.emoji }.forEach { (emoji, list) ->
             val mineHere = list.any { it.user_id == myId }
-            val bg = animatedColor(if (mineHere) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f) else DumbColors.SurfaceHigh)
+            val bg = animatedColor(if (mineHere) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f) else BloomColors.SurfaceHigh)
             Row(
                 Modifier.clip(RoundedCornerShape(12.dp)).background(bg).pressScale { onReact(emoji) }.padding(horizontal = 8.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -679,7 +674,7 @@ private fun StatusTicks(status: MessageStatus, accent: Color) {
     Text(
         text,
         style = MaterialTheme.typography.labelSmall,
-        color = if (status == MessageStatus.READ) accent else DumbColors.TextDim,
+        color = if (status == MessageStatus.READ) accent else BloomColors.TextDim,
         modifier = Modifier.padding(top = 2.dp)
     )
 }
@@ -739,7 +734,7 @@ private fun SheetAction(icon: ImageVector, label: String, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         CircleButton(icon, label, onClick)
         Spacer(Modifier.height(6.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall, color = DumbColors.TextDim)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = BloomColors.TextDim)
     }
 }
 

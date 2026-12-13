@@ -28,8 +28,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.dumb.app.data.Prefs
 import com.dumb.app.data.ProfileRepository
-import com.dumb.app.data.Demo
-import com.dumb.app.data.GuestMode
 import com.dumb.app.data.ProfileRow
 import com.dumb.app.ui.CircleButton
 import com.dumb.app.ui.CrossfadeText
@@ -37,7 +35,7 @@ import com.dumb.app.ui.EnterAnimation
 import com.dumb.app.ui.animatedColor
 import com.dumb.app.ui.animatedScale
 import com.dumb.app.ui.pressScale
-import com.dumb.app.ui.theme.DumbColors
+import com.dumb.app.ui.theme.BloomColors
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -90,10 +88,7 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
     }
 
-    LaunchedEffect(Unit) {
-        if (GuestMode.enabled) profile = Demo.profile
-        else runCatching { ProfileRepository.me() }.onSuccess { profile = it }
-    }
+    LaunchedEffect(Unit) { runCatching { ProfileRepository.me() }.onSuccess { profile = it } }
 
     val bgPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
@@ -107,7 +102,7 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
 
     EnterAnimation {
         Scaffold(
-            containerColor = DumbColors.Black,
+            containerColor = BloomColors.Black,
             topBar = {
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     CircleButton(Icons.AutoMirrored.Filled.ArrowBack, "Назад", onBack)
@@ -126,36 +121,19 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
                 // ---------- Профиль ----------
                 item {
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(DumbColors.Surface)
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(BloomColors.Surface)
                             .pressScale { editing = true }.padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(Modifier.size(64.dp).clip(CircleShape).background(DumbColors.SurfaceHigh), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(64.dp).clip(CircleShape).background(BloomColors.SurfaceHigh), contentAlignment = Alignment.Center) {
                             Text((profile?.display_name ?: "?").take(1), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
                         }
                         Spacer(Modifier.width(16.dp))
                         Column(Modifier.weight(1f)) {
                             CrossfadeText(profile?.display_name ?: "Загрузка…", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
-                            Text("@${profile?.username ?: "без никнейма"}", style = MaterialTheme.typography.bodyMedium, color = DumbColors.TextDim)
+                            Text("@${profile?.username ?: "без никнейма"}", style = MaterialTheme.typography.bodyMedium, color = BloomColors.TextDim)
                         }
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = DumbColors.TextDim)
-                    }
-                }
-
-                // ---------- Статистика (гостевой демо-профиль) ----------
-                if (GuestMode.enabled) {
-                    item {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            listOf("5" to "чатов", "128" to "сообщений", "12" to "звонков").forEach { (n, label) ->
-                                Column(
-                                    Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(DumbColors.Surface).padding(vertical = 16.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(n, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-                                    Text(label, style = MaterialTheme.typography.labelSmall, color = DumbColors.TextDim)
-                                }
-                            }
-                        }
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = BloomColors.TextDim)
                     }
                 }
 
@@ -187,7 +165,7 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
                         Column(Modifier.fillMaxWidth().padding(16.dp)) {
                             Row {
                                 Text("Размер текста", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
-                                Text("${(textScale * 100).toInt()}%", color = DumbColors.TextDim)
+                                Text("${(textScale * 100).toInt()}%", color = BloomColors.TextDim)
                             }
                             Slider(
                                 value = textScale,
@@ -307,7 +285,7 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
                         ArrowRow(Icons.Filled.BugReport, "Сообщить об ошибке") {
                             runCatching {
                                 context.startActivity(
-                                    Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).putExtra(Intent.EXTRA_SUBJECT, "Ошибка в Dumb")
+                                    Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).putExtra(Intent.EXTRA_SUBJECT, "Ошибка в Bloom")
                                 )
                             }.onFailure { error = "Нет почтового приложения" }
                         }
@@ -323,7 +301,7 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
     if (dialog == "blocked") {
         AlertDialog(
             onDismissRequest = { dialog = null },
-            containerColor = DumbColors.Surface,
+            containerColor = BloomColors.Surface,
             title = { Text("Заблокированные") },
             text = { Text("Пока никого не заблокировал.") },
             confirmButton = { TextButton(onClick = { dialog = null }) { Text("Закрыть") } }
@@ -332,7 +310,7 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
     if (dialog == "delete") {
         AlertDialog(
             onDismissRequest = { dialog = null },
-            containerColor = DumbColors.Surface,
+            containerColor = BloomColors.Surface,
             title = { Text("Удалить аккаунт?") },
             text = { Text("Удаление из приложения пока недоступно. Напиши в поддержку, и мы удалим аккаунт вручную.") },
             confirmButton = { TextButton(onClick = { dialog = null }) { Text("Понятно") } }
@@ -344,7 +322,7 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
         var username by remember { mutableStateOf(profile?.username.orEmpty()) }
         AlertDialog(
             onDismissRequest = { editing = false },
-            containerColor = DumbColors.Surface,
+            containerColor = BloomColors.Surface,
             title = { Text("Профиль") },
             text = {
                 Column {
@@ -378,14 +356,14 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
 @Composable
 internal fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column {
-        Text(title.uppercase(), style = MaterialTheme.typography.labelSmall, color = DumbColors.TextDim, modifier = Modifier.padding(start = 16.dp, bottom = 6.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(DumbColors.Surface), content = content)
+        Text(title.uppercase(), style = MaterialTheme.typography.labelSmall, color = BloomColors.TextDim, modifier = Modifier.padding(start = 16.dp, bottom = 6.dp))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(BloomColors.Surface), content = content)
     }
 }
 
 @Composable
 private fun Divider() {
-    HorizontalDivider(color = DumbColors.Outline, modifier = Modifier.padding(start = 56.dp))
+    HorizontalDivider(color = BloomColors.Outline, modifier = Modifier.padding(start = 56.dp))
 }
 
 @Composable
@@ -400,8 +378,8 @@ private fun SwitchRow(icon: ImageVector, title: String, checked: Boolean, onChan
             colors = SwitchDefaults.colors(
                 checkedTrackColor = MaterialTheme.colorScheme.primary,
                 checkedThumbColor = Color.Black,
-                uncheckedTrackColor = DumbColors.SurfaceHigh,
-                uncheckedBorderColor = DumbColors.Outline
+                uncheckedTrackColor = BloomColors.SurfaceHigh,
+                uncheckedBorderColor = BloomColors.Outline
             )
         )
     }
@@ -416,7 +394,7 @@ private fun ArrowRow(icon: ImageVector, title: String, onClick: () -> Unit) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground)
         Spacer(Modifier.width(16.dp))
         CrossfadeText(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = DumbColors.TextDim)
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = BloomColors.TextDim)
     }
 }
 
@@ -429,7 +407,7 @@ private fun ValueRow(icon: ImageVector, title: String, value: String, onClick: (
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground)
         Spacer(Modifier.width(16.dp))
         Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = DumbColors.TextDim)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = BloomColors.TextDim)
     }
 }
 
@@ -453,7 +431,7 @@ private fun SegmentRow(options: List<String>, selected: Int, onSelect: (Int) -> 
             .fillMaxWidth()
             .padding(12.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(DumbColors.SurfaceHigh)
+            .background(BloomColors.SurfaceHigh)
             .padding(4.dp)
     ) {
         options.forEachIndexed { i, label ->

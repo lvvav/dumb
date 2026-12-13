@@ -19,7 +19,7 @@ import com.dumb.app.data.ProfileRepository
 import com.dumb.app.ui.CircleButton
 import com.dumb.app.ui.EnterAnimation
 import com.dumb.app.ui.pressScale
-import com.dumb.app.ui.theme.DumbColors
+import com.dumb.app.ui.theme.BloomColors
 import com.dumb.app.ui.CrossfadeText
 import kotlinx.coroutines.launch
 
@@ -44,7 +44,7 @@ fun NewChatScreen(onBack: () -> Unit, onCreated: (String, String) -> Unit) {
 
             // Переключатель: личный чат или группа
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(DumbColors.Surface).padding(4.dp)
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(BloomColors.Surface).padding(4.dp)
             ) {
                 listOf("Личный" to false, "Группа" to true).forEach { (label, group) ->
                         val segColor by animateColorAsState(if (isGroup == group) MaterialTheme.colorScheme.primary else Color.Transparent, tween(260), label = "seg")
@@ -113,7 +113,7 @@ fun NewChatScreen(onBack: () -> Unit, onCreated: (String, String) -> Unit) {
                         }
                     }
                     .clip(RoundedCornerShape(28.dp))
-                    .background(if (busy) DumbColors.SurfaceHigh else MaterialTheme.colorScheme.primary),
+                    .background(if (busy) BloomColors.SurfaceHigh else MaterialTheme.colorScheme.primary),
                 contentAlignment = Alignment.Center
             ) {
                 CrossfadeText(if (busy) "Создаём…" else "Создать", style = MaterialTheme.typography.titleMedium, color = if (busy) MaterialTheme.colorScheme.onSurface else Color.Black)

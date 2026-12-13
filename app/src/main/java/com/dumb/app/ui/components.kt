@@ -34,7 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import com.dumb.app.ui.theme.DumbColors
+import com.dumb.app.ui.theme.BloomColors
 
 // Пружинистое нажатие: элемент немного сжимается и возвращается.
 fun Modifier.pressScale(onClick: () -> Unit): Modifier = composed {
@@ -67,7 +67,7 @@ fun CircleButton(
             .size(44.dp)
             .pressScale(onClick)
             .clip(CircleShape)
-            .background(if (filled) MaterialTheme.colorScheme.primary else DumbColors.SurfaceHigh),
+            .background(if (filled) MaterialTheme.colorScheme.primary else BloomColors.SurfaceHigh),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -117,7 +117,7 @@ fun RotatingIconButton(icon: ImageVector, description: String, rotated: Boolean,
             .size(44.dp)
             .pressScale(onClick)
             .clip(CircleShape)
-            .background(DumbColors.SurfaceHigh),
+            .background(BloomColors.SurfaceHigh),
         contentAlignment = Alignment.Center
     ) {
         Icon(

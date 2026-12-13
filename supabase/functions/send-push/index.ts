@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
     // Звонок — только данные (без notification), чтобы приложение само показало экран вызова
     const message = isCall
       ? { token: t.token, android: { priority: "high" }, data: { type: "call", call_id: record.id, chat_id: record.chat_id } }
-      : { token: t.token, notification: { title: "Dumb", body: "Новое сообщение" }, data: { chat_id: record.chat_id } };
+      : { token: t.token, notification: { title: "Bloom", body: "Новое сообщение" }, data: { chat_id: record.chat_id } };
     return fetch(url, {
       method: "POST",
       headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },

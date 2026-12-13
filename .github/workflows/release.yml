@@ -48,10 +48,10 @@ jobs:
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"
           echo "TAG=$TAG" >> "$GITHUB_ENV"
-          cp app/build/outputs/apk/release/app-release.apk "dumb-${TAG#v}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "bloom-${TAG#v}.apk"
 
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG }}
-          files: dumb-*.apk
+          files: bloom-*.apk
           generate_release_notes: true

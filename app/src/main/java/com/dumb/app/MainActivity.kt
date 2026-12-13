@@ -24,7 +24,6 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.handleDeeplinks
 import io.github.jan.supabase.auth.status.SessionStatus
 import com.dumb.app.data.AuthRepository
-import com.dumb.app.data.GuestMode
 import com.dumb.app.data.PushRegistrar
 import com.dumb.app.data.Supa
 import com.dumb.app.ui.screens.AuthScreen
@@ -35,7 +34,7 @@ import com.dumb.app.ui.screens.NewChatScreen
 import com.dumb.app.ui.screens.ProfileSetupScreen
 import com.dumb.app.data.ProfileRepository
 import com.dumb.app.ui.screens.SettingsScreen
-import com.dumb.app.ui.theme.DumbTheme
+import com.dumb.app.ui.theme.BloomTheme
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -51,9 +50,9 @@ class MainActivity : ComponentActivity() {
         readCallIntent(intent)
         if (Build.VERSION.SDK_INT >= 33) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         setContent {
-            DumbTheme {
+            BloomTheme {
                 Surface(Modifier, color = MaterialTheme.colorScheme.background) {
-                    DumbRoot(pendingCall) { pendingCall = null }
+                    BloomRoot(pendingCall) { pendingCall = null }
                 }
             }
         }
@@ -68,7 +67,7 @@ class MainActivity : ComponentActivity() {
     // Возврат из браузера после входа через Google: передаём ссылку в Supabase и сообщаем результат.
     private fun handleAuthLink(i: Intent) {
         val data = i.data ?: return
-        if (data.scheme != "dumb") return
+        if (data.scheme != "bloom") return
         try {
             val q = (data.query ?: "").take(60)
             val f = (data.encodedFragment ?: "").take(60)
@@ -87,7 +86,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun DumbRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> Unit) {
+private fun BloomRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> Unit) {
     var screen by remember { mutableStateOf<Screen>(Screen.Login) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -128,7 +127,7 @@ private fun DumbRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> Un
         label = "nav"
     ) { s ->
         when (s) {
-            Screen.Login -> AuthScreen(onLoggedIn = { }, onGuest = { GuestMode.enabled = true; screen = Screen.Chats })
+            Screen.Login -> AuthScreen(onLoggedIn = { })
             Screen.Chats -> ChatListScreen(
                 onOpenChat = { id, title -> screen = Screen.Chat(id, title) },
                 onNewChat = { screen = Screen.NewChat },
@@ -147,7 +146,7 @@ private fun DumbRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> Un
             Screen.SetupProfile -> ProfileSetupScreen(onDone = { screen = Screen.Chats })
             Screen.Settings -> SettingsScreen(
                 onBack = { screen = Screen.Chats },
-                onLogout = { GuestMode.enabled = false; screen = Screen.Login; scope.launch { runCatching { AuthRepository.signOut() } } }
+                onLogout = { scope.launch { runCatching { AuthRepository.signOut() } } }
             )
             is Screen.Call -> CallScreen(
                 callId = s.callId,

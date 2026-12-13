@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.dumb.app.data.CallRepository
 import com.dumb.app.ui.EnterAnimation
 import com.dumb.app.ui.pressScale
-import com.dumb.app.ui.theme.DumbColors
+import com.dumb.app.ui.theme.BloomColors
 import com.dumb.app.ui.CrossfadeText
 import kotlinx.coroutines.launch
 import org.jitsi.meet.sdk.JitsiMeetActivity
@@ -74,7 +74,7 @@ fun CallScreen(callId: String, chatId: String, incoming: Boolean, onEnd: () -> U
 
     EnterAnimation {
         Column(
-            Modifier.fillMaxSize().background(DumbColors.Black).padding(28.dp),
+            Modifier.fillMaxSize().background(BloomColors.Black).padding(28.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -86,7 +86,7 @@ fun CallScreen(callId: String, chatId: String, incoming: Boolean, onEnd: () -> U
                             .clip(CircleShape).background(MaterialTheme.colorScheme.primary)
                     )
                 }
-                Box(Modifier.size(120.dp).clip(CircleShape).background(DumbColors.SurfaceHigh), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(120.dp).clip(CircleShape).background(BloomColors.SurfaceHigh), contentAlignment = Alignment.Center) {
                     Text("?", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
                 }
             }

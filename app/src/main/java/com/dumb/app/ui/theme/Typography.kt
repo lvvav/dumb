@@ -16,7 +16,7 @@ val Manrope = FontFamily(
     Font(R.font.manrope_bold, FontWeight.Bold)
 )
 
-val DumbTypography = Typography(
+val BloomTypography = Typography(
     headlineLarge = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.Bold, fontSize = 32.sp, letterSpacing = (-0.5).sp),
     headlineMedium = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.SemiBold, fontSize = 24.sp),
     titleLarge = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.SemiBold, fontSize = 20.sp),

@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.dumb.app.data.ProfileRepository
 import com.dumb.app.ui.EnterAnimation
 import com.dumb.app.ui.pressScale
-import com.dumb.app.ui.theme.DumbColors
+import com.dumb.app.ui.theme.BloomColors
 import com.dumb.app.ui.CrossfadeText
 import kotlinx.coroutines.launch
 
@@ -34,7 +34,7 @@ fun ProfileSetupScreen(onDone: () -> Unit) {
             Text(
                 "По никнейму тебя смогут найти друзья. Только латиница, цифры и «_», от 3 символов.",
                 style = MaterialTheme.typography.bodyLarge,
-                color = DumbColors.TextDim
+                color = BloomColors.TextDim
             )
             Spacer(Modifier.height(32.dp))
 
@@ -82,7 +82,7 @@ fun ProfileSetupScreen(onDone: () -> Unit) {
                         }
                     }
                     .clip(RoundedCornerShape(28.dp))
-                    .background(if (busy) DumbColors.SurfaceHigh else MaterialTheme.colorScheme.primary),
+                    .background(if (busy) BloomColors.SurfaceHigh else MaterialTheme.colorScheme.primary),
                 contentAlignment = Alignment.Center
             ) {
                 CrossfadeText(if (busy) "Сохраняем…" else "Продолжить", style = MaterialTheme.typography.titleMedium, color = if (busy) MaterialTheme.colorScheme.onSurface else Color.Black)

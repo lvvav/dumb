@@ -21,14 +21,12 @@ import androidx.compose.ui.unit.dp
 import com.dumb.app.data.ChatItem
 import com.dumb.app.data.ChatPrefs
 import com.dumb.app.data.ChatRepository
-import com.dumb.app.data.Demo
-import com.dumb.app.data.GuestMode
 import com.dumb.app.data.Prefs
 import com.dumb.app.ui.CircleButton
 import com.dumb.app.ui.CrossfadeText
 import com.dumb.app.ui.EnterAnimation
 import com.dumb.app.ui.pressScale
-import com.dumb.app.ui.theme.DumbColors
+import com.dumb.app.ui.theme.BloomColors
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.PushPin
@@ -47,13 +45,9 @@ fun ChatListScreen(
     var revision by remember { mutableStateOf(0) }
 
     LaunchedEffect(Unit) {
-        if (GuestMode.enabled) {
-            chats = Demo.chats
-        } else {
-            runCatching { ChatRepository.chatItems() }
-                .onSuccess { chats = it }
-                .onFailure { error = it.message }
-        }
+        runCatching { ChatRepository.chatItems() }
+            .onSuccess { chats = it }
+            .onFailure { error = it.message }
         loading = false
     }
 
@@ -64,7 +58,7 @@ fun ChatListScreen(
 
     EnterAnimation {
         Scaffold(
-            containerColor = DumbColors.Black,
+            containerColor = BloomColors.Black,
             topBar = {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     CrossfadeText("Чаты", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
@@ -83,7 +77,7 @@ fun ChatListScreen(
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.onBackground)
                 }
                 error != null -> Text("Не удалось загрузить чаты: $error", color = Color(0xFFE5484D), modifier = Modifier.padding(padding).padding(20.dp))
-                chats.isEmpty() -> Text("Чатов пока нет. Нажми + и добавь друга по никнейму.", color = DumbColors.TextDim, modifier = Modifier.padding(padding).padding(20.dp))
+                chats.isEmpty() -> Text("Чатов пока нет. Нажми + и добавь друга по никнейму.", color = BloomColors.TextDim, modifier = Modifier.padding(padding).padding(20.dp))
                 else -> LazyColumn(Modifier.padding(padding)) {
                     items(sorted, key = { it.id }) { chat ->
                         ChatRow(
@@ -102,7 +96,7 @@ fun ChatListScreen(
     menuFor?.let { chat ->
         ModalBottomSheet(
             onDismissRequest = { menuFor = null },
-            containerColor = DumbColors.Surface,
+            containerColor = BloomColors.Surface,
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         ) {
             Column(Modifier.padding(bottom = 28.dp)) {
@@ -134,7 +128,7 @@ private fun ChatRow(chat: ChatItem, compact: Boolean, modifier: Modifier, onClic
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.size(if (compact) 44.dp else 54.dp).clip(CircleShape).background(DumbColors.SurfaceHigh),
+            Modifier.size(if (compact) 44.dp else 54.dp).clip(CircleShape).background(BloomColors.SurfaceHigh),
             contentAlignment = Alignment.Center
         ) {
             Text(chat.title.take(1), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
@@ -143,11 +137,11 @@ private fun ChatRow(chat: ChatItem, compact: Boolean, modifier: Modifier, onClic
         Column(Modifier.weight(1f)) {
             Text(chat.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
             if (!compact) {
-                Text(if (chat.type == "group") "Группа" else "Личный чат", style = MaterialTheme.typography.bodyMedium, color = DumbColors.TextDim)
+                Text(if (chat.type == "group") "Группа" else "Личный чат", style = MaterialTheme.typography.bodyMedium, color = BloomColors.TextDim)
             }
         }
-        if (ChatPrefs.isPinned(chat.id)) Icon(Icons.Filled.PushPin, contentDescription = "Закреплён", tint = DumbColors.TextDim)
-        if (ChatPrefs.isMuted(chat.id)) Icon(Icons.Filled.NotificationsOff, contentDescription = "Без уведомлений", tint = DumbColors.TextDim)
+        if (ChatPrefs.isPinned(chat.id)) Icon(Icons.Filled.PushPin, contentDescription = "Закреплён", tint = BloomColors.TextDim)
+        if (ChatPrefs.isMuted(chat.id)) Icon(Icons.Filled.NotificationsOff, contentDescription = "Без уведомлений", tint = BloomColors.TextDim)
     }
 }
 

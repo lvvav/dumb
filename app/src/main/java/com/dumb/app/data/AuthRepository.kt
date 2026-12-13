@@ -7,7 +7,7 @@ import io.github.jan.supabase.auth.providers.builtin.OTP
 
 // Вход: через Google (браузер и возврат в приложение) или по коду из письма.
 object AuthRepository {
-    const val REDIRECT_URL = "dumb://login-callback"
+    const val REDIRECT_URL = "bloom://login-callback"
 
     suspend fun signInWithGoogle() {
         Supa.client.auth.signInWith(Google, redirectUrl = REDIRECT_URL)
@@ -28,5 +28,5 @@ object AuthRepository {
         Supa.client.auth.signOut()
     }
 
-    fun userId(): String? = if (GuestMode.enabled) "guest" else Supa.client.auth.currentUserOrNull()?.id
+    fun userId(): String? = Supa.client.auth.currentUserOrNull()?.id
 }

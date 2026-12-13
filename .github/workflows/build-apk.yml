@@ -37,6 +37,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: dumb-debug-apk
+          name: bloom-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error

@@ -26,14 +26,14 @@ import androidx.compose.ui.unit.dp
 import com.dumb.app.data.AuthRepository
 import com.dumb.app.ui.CrossfadeText
 import com.dumb.app.ui.pressScale
-import com.dumb.app.ui.theme.DumbColors
+import com.dumb.app.ui.theme.BloomColors
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AuthScreen(onLoggedIn: () -> Unit, onGuest: () -> Unit = {}) {
+fun AuthScreen(onLoggedIn: () -> Unit) {
     var email by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     var codeSent by remember { mutableStateOf(false) }
@@ -67,7 +67,7 @@ fun AuthScreen(onLoggedIn: () -> Unit, onGuest: () -> Unit = {}) {
             WaveLogo(Modifier.size(132.dp))
             Spacer(Modifier.height(28.dp))
             Text(
-                "Dumb",
+                "Bloom",
                 style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -75,7 +75,7 @@ fun AuthScreen(onLoggedIn: () -> Unit, onGuest: () -> Unit = {}) {
             Text(
                 "Общайся голосом, видео и словами.\nБез лишнего шума.",
                 style = MaterialTheme.typography.bodyLarge,
-                color = DumbColors.TextDim,
+                color = BloomColors.TextDim,
                 textAlign = TextAlign.Center
             )
         }
@@ -87,7 +87,7 @@ fun AuthScreen(onLoggedIn: () -> Unit, onGuest: () -> Unit = {}) {
                 .height(56.dp)
                 .pressScale { run { AuthRepository.signInWithGoogle() } }
                 .clip(RoundedCornerShape(28.dp))
-                .background(DumbColors.SurfaceHigh),
+                .background(BloomColors.SurfaceHigh),
             contentAlignment = Alignment.Center
         ) {
             Text("Войти через Google", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
@@ -97,7 +97,7 @@ fun AuthScreen(onLoggedIn: () -> Unit, onGuest: () -> Unit = {}) {
         Text(
             "или по почте",
             style = MaterialTheme.typography.bodyMedium,
-            color = DumbColors.TextDim,
+            color = BloomColors.TextDim,
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center
         )
@@ -148,7 +148,7 @@ fun AuthScreen(onLoggedIn: () -> Unit, onGuest: () -> Unit = {}) {
                     }
                 }
                 .clip(RoundedCornerShape(btnRadius))
-                .background(if (busy) DumbColors.SurfaceHigh else MaterialTheme.colorScheme.primary),
+                .background(if (busy) BloomColors.SurfaceHigh else MaterialTheme.colorScheme.primary),
             contentAlignment = Alignment.Center
         ) {
             CrossfadeText(
@@ -160,10 +160,6 @@ fun AuthScreen(onLoggedIn: () -> Unit, onGuest: () -> Unit = {}) {
                 style = MaterialTheme.typography.titleMedium,
                 color = if (busy) MaterialTheme.colorScheme.onSurface else Color.Black
             )
-        }
-        Spacer(Modifier.height(8.dp))
-        TextButton(onClick = onGuest, modifier = Modifier.fillMaxWidth()) {
-            Text("Войти как гость", style = MaterialTheme.typography.titleMedium, color = DumbColors.TextDim)
         }
     }
 }

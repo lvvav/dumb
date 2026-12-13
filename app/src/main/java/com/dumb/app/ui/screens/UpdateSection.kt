@@ -27,7 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.dumb.app.data.UpdateState
 import com.dumb.app.data.Updater
-import com.dumb.app.ui.theme.DumbColors
+import com.dumb.app.ui.theme.BloomColors
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -49,7 +49,7 @@ fun UpdateSection(currentVersion: String) {
 
                 UpdateState.Checking -> {
                     WaveProgress(0.5f, null)
-                    Text("Проверяем…", style = MaterialTheme.typography.bodyMedium, color = DumbColors.TextDim)
+                    Text("Проверяем…", style = MaterialTheme.typography.bodyMedium, color = BloomColors.TextDim)
                 }
 
                 is UpdateState.UpToDate -> {
@@ -74,7 +74,7 @@ fun UpdateSection(currentVersion: String) {
                     Text(
                         "${mbText(s.done)} из ${mbText(s.total)}",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = DumbColors.TextDim
+                        color = BloomColors.TextDim
                     )
                 }
 
@@ -109,7 +109,7 @@ private fun WaveProgress(fraction: Float, label: String?) {
     val waveColor = MaterialTheme.colorScheme.primary
 
     Box(
-        Modifier.fillMaxWidth().height(72.dp).clip(RoundedCornerShape(18.dp)).background(DumbColors.SurfaceHigh),
+        Modifier.fillMaxWidth().height(72.dp).clip(RoundedCornerShape(18.dp)).background(BloomColors.SurfaceHigh),
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.fillMaxSize()) {

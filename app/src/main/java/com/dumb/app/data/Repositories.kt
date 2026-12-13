@@ -1,6 +1,6 @@
 package com.dumb.app.data
 
-import com.dumb.app.DumbApp
+import com.dumb.app.BloomApp
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.serialization.json.*

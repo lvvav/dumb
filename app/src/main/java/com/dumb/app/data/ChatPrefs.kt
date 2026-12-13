@@ -1,10 +1,10 @@
 package com.dumb.app.data
 
 import android.content.Context
-import com.dumb.app.DumbApp
+import com.dumb.app.BloomApp
 
 object ChatPrefs {
-    private val sp by lazy { DumbApp.app.getSharedPreferences("chat_prefs", Context.MODE_PRIVATE) }
+    private val sp by lazy { BloomApp.app.getSharedPreferences("chat_prefs", Context.MODE_PRIVATE) }
 
     private fun set(key: String, id: String, on: Boolean) {
         val s = HashSet(sp.getStringSet(key, emptySet()) ?: emptySet())

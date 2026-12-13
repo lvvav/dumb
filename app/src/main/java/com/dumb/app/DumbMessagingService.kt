@@ -19,7 +19,7 @@ import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 
-class DumbMessagingService : FirebaseMessagingService() {
+class BloomMessagingService : FirebaseMessagingService() {
 
     @OptIn(DelicateCoroutinesApi::class)
     override fun onNewToken(token: String) {
@@ -38,7 +38,7 @@ class DumbMessagingService : FirebaseMessagingService() {
         if (!canNotify()) return
         val notification = NotificationCompat.Builder(this, MESSAGE_CHANNEL)
             .setSmallIcon(android.R.drawable.ic_dialog_email)
-            .setContentTitle(message.notification?.title ?: "Dumb")
+            .setContentTitle(message.notification?.title ?: "Bloom")
             .setContentText(message.notification?.body ?: "Новое сообщение")
             .setAutoCancel(true)
             .build()

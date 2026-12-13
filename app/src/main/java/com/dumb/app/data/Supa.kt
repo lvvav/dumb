@@ -13,7 +13,7 @@ object Supa {
         supabaseKey = BuildConfig.SUPABASE_KEY
     ) {
         install(Auth) {
-            scheme = "dumb"
+            scheme = "bloom"
             host = "login-callback"
         }
         install(Postgrest)

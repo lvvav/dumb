@@ -1,11 +1,11 @@
 package com.dumb.app.data
 
 import android.content.Context
-import com.dumb.app.DumbApp
+import com.dumb.app.BloomApp
 
 // Все локальные настройки приложения (хранятся на телефоне).
 object Prefs {
-    private val sp by lazy { DumbApp.app.getSharedPreferences("dumb_prefs", Context.MODE_PRIVATE) }
+    private val sp by lazy { BloomApp.app.getSharedPreferences("dumb_prefs", Context.MODE_PRIVATE) }
     private fun b(k: String, d: Boolean) = sp.getBoolean(k, d)
     private fun wb(k: String, v: Boolean) { sp.edit().putBoolean(k, v).apply() }
     private fun f(k: String, d: Float) = sp.getFloat(k, d)

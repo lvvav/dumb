@@ -1,4 +1,4 @@
-# Dumb
+# Bloom
 
 Каркас Android-мессенджера на Kotlin + Jetpack Compose.
 

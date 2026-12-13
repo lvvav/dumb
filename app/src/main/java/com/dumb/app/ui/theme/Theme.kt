@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Color.Companion.White
 
 // AMOLED: фон чисто чёрный, поверхности почти чёрные, акцент белый.
-object DumbColors {
+object BloomColors {
     val Black = Color(0xFF000000)
     val Surface = Color(0xFF0E0E10)
     val SurfaceHigh = Color(0xFF1A1A1E)
@@ -19,21 +19,21 @@ object DumbColors {
     val Accent = Color(0xFF7C4DFF)
 }
 
-private val DumbDark = darkColorScheme(
-    background = DumbColors.Black,
-    surface = DumbColors.Surface,
-    surfaceVariant = DumbColors.SurfaceHigh,
-    surfaceContainer = DumbColors.Surface,
-    outline = DumbColors.Outline,
+private val BloomDark = darkColorScheme(
+    background = BloomColors.Black,
+    surface = BloomColors.Surface,
+    surfaceVariant = BloomColors.SurfaceHigh,
+    surfaceContainer = BloomColors.Surface,
+    outline = BloomColors.Outline,
     primary = White,
     onPrimary = Color.Black,
-    secondary = DumbColors.Accent,
+    secondary = BloomColors.Accent,
     onBackground = White,
     onSurface = White,
-    onSurfaceVariant = DumbColors.TextDim
+    onSurfaceVariant = BloomColors.TextDim
 )
 
 @Composable
-fun DumbTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = DumbDark, typography = DumbTypography, content = content)
+fun BloomTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = BloomDark, typography = BloomTypography, content = content)
 }
