@@ -104,7 +104,7 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
         Scaffold(
             containerColor = BloomColors.Black,
             topBar = {
-                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     CircleButton(Icons.AutoMirrored.Filled.ArrowBack, "Назад", onBack)
                 }
             }

@@ -35,7 +35,7 @@ fun NewChatScreen(onBack: () -> Unit, onCreated: (String, String) -> Unit) {
 
     EnterAnimation {
         Column(Modifier.fillMaxSize().padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.statusBarsPadding(), verticalAlignment = Alignment.CenterVertically) {
                 CircleButton(Icons.AutoMirrored.Filled.ArrowBack, "Назад", onBack)
                 Spacer(Modifier.width(12.dp))
                 Text("Новый чат", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)

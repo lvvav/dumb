@@ -72,7 +72,7 @@ fun FeedScreen(onBack: () -> Unit, onOpenPost: (String) -> Unit, onTab: (AppTab)
             containerColor = BloomColors.Black,
             topBar = {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                    Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -279,7 +279,7 @@ fun PostScreen(postId: String, onBack: () -> Unit) {
             containerColor = BloomColors.Black,
             topBar = {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                    Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     CircleButton(Icons.Filled.ArrowBack, "Назад", onBack)
