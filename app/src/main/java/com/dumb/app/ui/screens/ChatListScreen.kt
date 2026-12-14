@@ -24,6 +24,7 @@ import com.dumb.app.data.ChatPrefs
 import com.dumb.app.data.ChatRepository
 import com.dumb.app.data.Prefs
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.clickable
 import com.dumb.app.ui.AppBottomBar
 import com.dumb.app.ui.AppTab
 import com.dumb.app.ui.CircleButton
@@ -64,6 +65,13 @@ fun ChatListScreen(
     val sorted = remember(chats, revision) {
         chats.sortedWith(compareByDescending<ChatItem> { ChatPrefs.isPinned(it.id) }.thenBy { it.title })
     }
+    // Папки: 0 — все, 1 — личные, 2 — группы
+    var folder by remember { mutableStateOf(0) }
+    val filtered = when (folder) {
+        1 -> sorted.filter { it.type == "direct" }
+        2 -> sorted.filter { it.type != "direct" }
+        else -> sorted
+    }
 
     // Прокрутили список вниз — нижняя панель сжимается
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -75,7 +83,8 @@ fun ChatListScreen(
         Scaffold(
             containerColor = BloomColors.Black,
             topBar = {
-                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                // При прокрутке шапка получает плотный фон (scroll edge)
+                Row(Modifier.fillMaxWidth().background(if (barCompact) BloomColors.Black.copy(alpha = 0.92f) else Color.Transparent).statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     CrossfadeText("Чаты", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
                     CircleButton(Icons.Filled.Star, "Лента", onOpenFeed)
                     Spacer(Modifier.width(8.dp))
@@ -99,8 +108,14 @@ fun ChatListScreen(
                 error != null -> Text("Не удалось загрузить чаты: $error", color = Color(0xFFE5484D), modifier = Modifier.padding(padding).padding(20.dp))
                 chats.isEmpty() -> Text("Чатов пока нет. Нажми + и добавь друга по никнейму.", color = BloomColors.TextDim, modifier = Modifier.padding(padding).padding(20.dp))
                 // Список прокручивается под плавающей панелью (edge-to-edge)
-                else -> LazyColumn(Modifier.padding(top = padding.calculateTopPadding()), state = listState, contentPadding = PaddingValues(bottom = 120.dp)) {
-                    items(sorted, key = { it.id }) { chat ->
+                else -> Column(Modifier.padding(top = padding.calculateTopPadding())) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("Все", "Личные", "Группы").forEachIndexed { i, name ->
+                            FolderPill(name, active = folder == i) { folder = i }
+                        }
+                    }
+                LazyColumn(Modifier.weight(1f), state = listState, contentPadding = PaddingValues(bottom = 120.dp)) {
+                    items(filtered, key = { it.id }) { chat ->
                         ChatRow(
                             chat,
                             compact = Prefs.compactList,
@@ -109,6 +124,7 @@ fun ChatListScreen(
                             onLong = { menuFor = chat }
                         )
                     }
+                }
                 }
             }
         }
@@ -175,5 +191,20 @@ private fun MenuAction(icon: androidx.compose.ui.graphics.vector.ImageVector, ti
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground)
         Spacer(Modifier.width(16.dp))
         Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
+    }
+}
+
+// Пилюля-папка: активная белая с чёрным текстом, неактивная — тёмное стекло
+@Composable
+private fun FolderPill(name: String, active: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (active) Color.White else Color(0xB8161618))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(name, style = MaterialTheme.typography.labelSmall, color = if (active) Color.Black else BloomColors.TextDim)
     }
 }

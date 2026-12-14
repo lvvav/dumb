@@ -62,19 +62,19 @@ fun CircleButton(
     onClick: () -> Unit,
     filled: Boolean = false
 ) {
-    Box(
-        Modifier
-            .size(44.dp)
-            .pressScale(onClick)
-            .clip(CircleShape)
-            .background(if (filled) MaterialTheme.colorScheme.primary else BloomColors.SurfaceHigh),
-        contentAlignment = Alignment.Center
+    // Стеклянная круглая кнопка в шапках; filled — белая акцентная
+    GlassSurface(
+        Modifier.size(44.dp).pressScale(onClick),
+        shape = CircleShape,
+        tint = if (filled) MaterialTheme.colorScheme.primary else null
     ) {
-        Icon(
-            icon,
-            contentDescription = description,
-            tint = if (filled) Color.Black else MaterialTheme.colorScheme.onBackground
-        )
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Icon(
+                icon,
+                contentDescription = description,
+                tint = if (filled) Color.Black else MaterialTheme.colorScheme.onBackground
+            )
+        }
     }
 }
 
