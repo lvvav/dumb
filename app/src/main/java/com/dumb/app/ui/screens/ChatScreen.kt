@@ -456,8 +456,8 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(24.dp))
-                                    .background(Color(0xB8161618))
-                                    .border(0.5.dp, Color(0x38FFFFFF), RoundedCornerShape(24.dp))
+                                    .background(Color(0x6B161618))
+                                    .border(0.5.dp, Color(0x59FFFFFF), RoundedCornerShape(24.dp))
                                     .padding(horizontal = 16.dp, vertical = 12.dp),
                                 contentAlignment = Alignment.CenterStart
                             ) {

@@ -233,7 +233,7 @@ private fun FolderPill(name: String, active: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
             .clip(RoundedCornerShape(50))
-            .background(if (active) Color.White else Color(0xB8161618))
+            .background(if (active) Color.White else Color(0x6B161618))
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center

@@ -41,12 +41,12 @@ fun GlassSurface(
             // Настоящий блюр фона (haze); без состояния — просто градиент
             .then(LocalHazeState.current?.let { Modifier.hazeChild(it, shape) } ?: Modifier)
             // 1. Подложка: тёмное тонирование rgba(22, 22, 24, 0.72) и лёгкое «запотевание» сверху
-            .background(Color(0xB8161618))
-            .background(Brush.verticalGradient(listOf(Color(0x14FFFFFF), Color(0x05FFFFFF))))
+            .background(Color(0x6B161618))
+            .background(Brush.verticalGradient(listOf(Color(0x2EFFFFFF), Color(0x08FFFFFF), Color(0x00FFFFFF))))
             .then(if (tint != null) Modifier.background(tint) else Modifier)
             // 2. Тёмный внешний контур: отделяет стекло от чёрного фона
             .border(1.dp, Color(0xFF050505), shape)
             // 3. Специулярный блик: тонкая обводка, светлее сверху (0.22) и почти прозрачная снизу (0.04)
-            .border(0.5.dp, Brush.verticalGradient(listOf(Color(0x38FFFFFF), Color(0x0AFFFFFF))), shape)
+            .border(0.5.dp, Brush.verticalGradient(listOf(Color(0x59FFFFFF), Color(0x0FFFFFFF))), shape)
     ) { content() }
 }
