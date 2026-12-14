@@ -38,8 +38,6 @@ fun GlassSurface(
             // 4. Мягкая тень: стекло парит над контентом
             .shadow(elevation = 12.dp, shape = shape, clip = false, ambientColor = Color.Black, spotColor = Color.Black)
             .clip(shape)
-            // Настоящий блюр фона (haze); без состояния — просто градиент
-            .then(LocalHazeState.current?.let { Modifier.hazeChild(it, shape) } ?: Modifier)
             // 1. Подложка: тёмное тонирование rgba(22, 22, 24, 0.72) и лёгкое «запотевание» сверху
             .background(Color(0x40161618))
             .background(Brush.verticalGradient(listOf(Color(0x2EFFFFFF), Color(0x08FFFFFF), Color(0x00FFFFFF))))

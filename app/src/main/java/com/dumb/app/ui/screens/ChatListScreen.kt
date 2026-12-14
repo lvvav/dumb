@@ -206,7 +206,7 @@ private fun ChatRow(chat: ChatItem, compact: Boolean, modifier: Modifier, onClic
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp)
             .clip(RoundedCornerShape(26.dp))
-            .background(Color(0x33FFFFFF))
+            .background(Color(0x14FFFFFF))
             .combinedClickable(onClick = onClick, onLongClick = onLong)
             .padding(horizontal = 14.dp, vertical = if (compact) 6.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically
