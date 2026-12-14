@@ -8,11 +8,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -81,7 +81,7 @@ fun FeedScreen(onBack: () -> Unit, onOpenPost: (String) -> Unit, onTab: (AppTab)
                         color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.weight(1f)
                     )
-                    CircleButton(Icons.Filled.ArrowBack, "Назад", onBack)
+                    CircleButton(Icons.Rounded.ArrowBack, "Назад", onBack)
                 }
             },
             bottomBar = { AppBottomBar(AppTab.FEED, onTab) },
@@ -90,7 +90,7 @@ fun FeedScreen(onBack: () -> Unit, onOpenPost: (String) -> Unit, onTab: (AppTab)
                     Modifier.size(60.dp).pressScale { composing = true }
                         .clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center
-                ) { Icon(Icons.Filled.Add, contentDescription = "Новый пост", tint = Color.Black) }
+                ) { Icon(Icons.Rounded.Add, contentDescription = "Новый пост", tint = Color.Black) }
             }
         ) { padding ->
             when {
@@ -191,7 +191,7 @@ internal fun PostCard(
                     Text(timeLabel(post.created_at), style = MaterialTheme.typography.bodySmall, color = BloomColors.TextDim)
                 }
                 if (mine) IconButton(onClick = { confirmDelete = true }) {
-                    Icon(Icons.Filled.Delete, contentDescription = "Удалить пост", tint = Color(0xFFE5484D))
+                    Icon(Icons.Rounded.Delete, contentDescription = "Удалить пост", tint = Color(0xFFE5484D))
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -225,7 +225,7 @@ private fun LikePill(liked: Boolean, count: Int, onClick: () -> Unit) {
     val tint = if (liked) Color(0xFFFF4D6D) else BloomColors.TextDim
     GlassSurface(Modifier.clickable(onClick = onClick), shape = RoundedCornerShape(50.dp)) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Favorite, contentDescription = "Нравится", tint = tint, modifier = Modifier.size(16.dp))
+            Icon(Icons.Rounded.Favorite, contentDescription = "Нравится", tint = tint, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             Text("$count", style = MaterialTheme.typography.labelLarge, color = tint)
         }
@@ -282,7 +282,7 @@ fun PostScreen(postId: String, onBack: () -> Unit) {
                     Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    CircleButton(Icons.Filled.ArrowBack, "Назад", onBack)
+                    CircleButton(Icons.Rounded.ArrowBack, "Назад", onBack)
                     Spacer(Modifier.width(14.dp))
                     Text("Пост", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
                 }
@@ -313,7 +313,7 @@ fun PostScreen(postId: String, onBack: () -> Unit) {
                                 }
                             }
                         ) {
-                            Icon(Icons.Filled.Send, contentDescription = "Отправить", tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Rounded.Send, contentDescription = "Отправить", tint = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }

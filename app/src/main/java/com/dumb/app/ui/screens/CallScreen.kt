@@ -9,7 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -144,5 +144,5 @@ private fun RoundAction(color: Color, description: String, onClick: () -> Unit) 
     Box(
         Modifier.size(68.dp).pressScale(onClick).clip(CircleShape).background(color),
         contentAlignment = Alignment.Center
-    ) { Icon(Icons.Filled.Call, contentDescription = description, tint = Color.White) }
+    ) { Icon(Icons.Rounded.Call, contentDescription = description, tint = Color.White) }
 }

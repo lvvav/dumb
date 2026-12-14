@@ -12,9 +12,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -83,7 +83,7 @@ fun UpdateSection(currentVersion: String) {
     SettingsGroup("Обновление") {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             when (val s = state) {
-                UpdateState.Idle -> ActionRow(Icons.Filled.Refresh, "Проверить обновления") {
+                UpdateState.Idle -> ActionRow(Icons.Rounded.Refresh, "Проверить обновления") {
                     state = UpdateState.Checking
                     scope.launch { state = Updater.check(currentVersion) }
                 }
@@ -95,12 +95,12 @@ fun UpdateSection(currentVersion: String) {
 
                 is UpdateState.UpToDate -> {
                     Text("Установлена последняя версия (${s.version})", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)
-                    ActionRow(Icons.Filled.Refresh, "Проверить снова") { state = UpdateState.Idle }
+                    ActionRow(Icons.Rounded.Refresh, "Проверить снова") { state = UpdateState.Idle }
                 }
 
                 is UpdateState.Available -> {
                     Text("Доступна версия ${s.version}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)
-                    ActionRow(Icons.Filled.Download, "Скачать · ${mbText(s.asset.size)}") {
+                    ActionRow(Icons.Rounded.Download, "Скачать · ${mbText(s.asset.size)}") {
                         // Загрузка идёт в WorkManager: продолжится, даже если приложение закрыть
                         workId = Updater.enqueueDownload(context, s.asset)
                         state = UpdateState.Downloading(0L, s.asset.size)
@@ -119,7 +119,7 @@ fun UpdateSection(currentVersion: String) {
 
                 is UpdateState.Ready -> {
                     WaveProgress(1f, "100%")
-                    ActionRow(Icons.Filled.Check, "Установить") {
+                    ActionRow(Icons.Rounded.Check, "Установить") {
                         runCatching { Updater.install(context, s.file) }
                             .onFailure { state = UpdateState.Failed(it.message ?: "Не удалось открыть установщик") }
                     }
@@ -127,7 +127,7 @@ fun UpdateSection(currentVersion: String) {
 
                 is UpdateState.Failed -> {
                     Text(s.message, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE5484D))
-                    ActionRow(Icons.Filled.Refresh, "Попробовать снова") { state = UpdateState.Idle }
+                    ActionRow(Icons.Rounded.Refresh, "Попробовать снова") { state = UpdateState.Idle }
                 }
             }
         }

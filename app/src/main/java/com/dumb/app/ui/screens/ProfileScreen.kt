@@ -8,8 +8,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -70,7 +70,7 @@ fun ProfileScreen(
                     Modifier.size(60.dp).pressScale(onNewPost)
                         .clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center
-                ) { Icon(Icons.Filled.Add, contentDescription = "Новый пост", tint = Color.Black) }
+                ) { Icon(Icons.Rounded.Add, contentDescription = "Новый пост", tint = Color.Black) }
             }
         ) { padding ->
             LazyColumn(
@@ -81,7 +81,7 @@ fun ProfileScreen(
                 item {
                     Row(Modifier.fillMaxWidth().statusBarsPadding(), verticalAlignment = Alignment.CenterVertically) {
                         Spacer(Modifier.weight(1f))
-                        CircleButton(Icons.Filled.Settings, "Настройки", onOpenSettings)
+                        CircleButton(Icons.Rounded.Settings, "Настройки", onOpenSettings)
                     }
                 }
                 item {

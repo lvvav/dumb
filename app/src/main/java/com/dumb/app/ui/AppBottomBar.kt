@@ -8,10 +8,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,10 +39,10 @@ fun AppBottomBar(selected: AppTab, onTab: (AppTab) -> Unit, compact: Boolean = f
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            BarItem(AppTab.CHATS, "Чаты", Icons.Filled.Email, selected, compact, onTab)
-            BarItem(AppTab.CONTACTS, "Контакты", Icons.Filled.Group, selected, compact, onTab)
-            BarItem(AppTab.SETTINGS, "Настройки", Icons.Filled.Settings, selected, compact, onTab)
-            BarItem(AppTab.PROFILE, "Профиль", Icons.Filled.Person, selected, compact, onTab)
+            BarItem(AppTab.CHATS, "Чаты", Icons.Rounded.Email, selected, compact, onTab)
+            BarItem(AppTab.CONTACTS, "Контакты", Icons.Rounded.Group, selected, compact, onTab)
+            BarItem(AppTab.SETTINGS, "Настройки", Icons.Rounded.Settings, selected, compact, onTab)
+            BarItem(AppTab.PROFILE, "Профиль", Icons.Rounded.Person, selected, compact, onTab)
         }
     }
 }

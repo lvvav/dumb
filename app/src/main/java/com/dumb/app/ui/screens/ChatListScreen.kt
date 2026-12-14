@@ -10,9 +10,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,13 +36,16 @@ import com.dumb.app.ui.pressScale
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.CircleShape
 import com.dumb.app.ui.theme.BloomColors
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.NotificationsOff
-import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.NotificationsOff
+import androidx.compose.material.icons.rounded.PushPin
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -59,6 +62,8 @@ fun ChatListScreen(
     var menuFor by remember { mutableStateOf<ChatItem?>(null) }
     var plusMenu by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
+    var menuTouch by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
     var revision by remember { mutableStateOf(0) }
 
     LaunchedEffect(Unit) {
@@ -96,7 +101,7 @@ fun ChatListScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CrossfadeText("Bloom", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
                         Box {
-                            CircleButton(Icons.Filled.Add, "Меню", { plusMenu = true })
+                            CircleButton(Icons.Rounded.Add, "Меню", { plusMenu = true })
                             DropdownMenu(expanded = plusMenu, onDismissRequest = { plusMenu = false }) {
                                 DropdownMenuItem(text = { Text("Новый чат") }, onClick = { plusMenu = false; onNewChat() })
                                 DropdownMenuItem(text = { Text("Создать группу") }, onClick = { plusMenu = false; onNewChat() })
@@ -127,7 +132,7 @@ fun ChatListScreen(
                     Box(Modifier.weight(1f)) { AppBottomBar(AppTab.CHATS, onTab, compact = barCompact) }
                     GlassSurface(Modifier.padding(end = 16.dp).size(60.dp).pressScale(onNewChat), shape = CircleShape) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Filled.Add, contentDescription = "Новый чат", tint = MaterialTheme.colorScheme.onBackground)
+                            Icon(Icons.Rounded.Add, contentDescription = "Новый чат", tint = MaterialTheme.colorScheme.onBackground)
                         }
                     }
                 }
@@ -153,7 +158,12 @@ fun ChatListScreen(
                     items(filtered, key = { it.id }) { chat ->
                         val pinned = ChatPrefs.isPinned(chat.id)
                         val muted = ChatPrefs.isMuted(chat.id)
-                        Box(Modifier.animateItem()) {
+                        Box(Modifier.animateItem().pointerInput(Unit) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                                menuTouch = down.position
+                            }
+                        }) {
                             ChatRow(
                                 chat,
                                 compact = Prefs.compactList,
@@ -164,16 +174,17 @@ fun ChatListScreen(
                             // Меню открывается прямо у чата, а не снизу экрана
                             DropdownMenu(
                                 expanded = menuFor?.id == chat.id,
-                                onDismissRequest = { menuFor = null }
+                                onDismissRequest = { menuFor = null },
+                                offset = with(density) { androidx.compose.ui.unit.DpOffset(menuTouch.x.toDp(), menuTouch.y.toDp()) }
                             ) {
                                 DropdownMenuItem(
                                     text = { Text(if (pinned) "Открепить" else "Закрепить") },
-                                    leadingIcon = { Icon(Icons.Filled.PushPin, contentDescription = null) },
+                                    leadingIcon = { Icon(Icons.Rounded.PushPin, contentDescription = null) },
                                     onClick = { ChatPrefs.setPinned(chat.id, !pinned); revision++; menuFor = null }
                                 )
                                 DropdownMenuItem(
                                     text = { Text(if (muted) "Включить уведомления" else "Выключить уведомления") },
-                                    leadingIcon = { Icon(if (muted) Icons.Filled.Notifications else Icons.Filled.NotificationsOff, contentDescription = null) },
+                                    leadingIcon = { Icon(if (muted) Icons.Rounded.Notifications else Icons.Rounded.NotificationsOff, contentDescription = null) },
                                     onClick = { ChatPrefs.setMuted(chat.id, !muted); revision++; menuFor = null }
                                 )
                             }
@@ -213,8 +224,8 @@ private fun ChatRow(chat: ChatItem, compact: Boolean, modifier: Modifier, onClic
                 Text(if (chat.type == "group") "Группа" else "Личный чат", style = MaterialTheme.typography.bodyMedium, color = BloomColors.TextDim)
             }
         }
-        if (ChatPrefs.isPinned(chat.id)) Icon(Icons.Filled.PushPin, contentDescription = "Закреплён", tint = BloomColors.TextDim)
-        if (ChatPrefs.isMuted(chat.id)) Icon(Icons.Filled.NotificationsOff, contentDescription = "Без уведомлений", tint = BloomColors.TextDim)
+        if (ChatPrefs.isPinned(chat.id)) Icon(Icons.Rounded.PushPin, contentDescription = "Закреплён", tint = BloomColors.TextDim)
+        if (ChatPrefs.isMuted(chat.id)) Icon(Icons.Rounded.NotificationsOff, contentDescription = "Без уведомлений", tint = BloomColors.TextDim)
     }
 }
 

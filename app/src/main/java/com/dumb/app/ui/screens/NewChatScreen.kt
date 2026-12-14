@@ -7,9 +7,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -91,7 +91,7 @@ fun NewChatScreen(onBack: () -> Unit, onCreated: (String, String) -> Unit, onTab
                                 onValueChange = { title = it },
                                 singleLine = true,
                                 label = { Text("Название группы") },
-                                leadingIcon = { Icon(Icons.Filled.Group, contentDescription = null) },
+                                leadingIcon = { Icon(Icons.Rounded.Group, contentDescription = null) },
                                 modifier = Modifier.fillMaxWidth()
                             )
                             Spacer(Modifier.height(12.dp))
@@ -101,7 +101,7 @@ fun NewChatScreen(onBack: () -> Unit, onCreated: (String, String) -> Unit, onTab
                             onValueChange = { usernames = it },
                             singleLine = !isGroup,
                             label = { Text(if (isGroup) "Никнеймы через запятую" else "Никнейм собеседника") },
-                            leadingIcon = { Icon(if (isGroup) Icons.Filled.Group else Icons.Filled.Person, contentDescription = null) },
+                            leadingIcon = { Icon(if (isGroup) Icons.Rounded.Group else Icons.Rounded.Person, contentDescription = null) },
                             modifier = Modifier.fillMaxWidth()
                         )
                     }

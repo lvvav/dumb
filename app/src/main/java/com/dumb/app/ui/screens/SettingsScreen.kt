@@ -18,7 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -179,37 +179,37 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit, onTab: (AppTab) -> 
                             )
                         }
                         Divider()
-                        ArrowRow(Icons.Filled.Image, if (background == null) "Фон чата" else "Фон чата выбран") {
+                        ArrowRow(Icons.Rounded.Image, if (background == null) "Фон чата" else "Фон чата выбран") {
                             bgPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         }
                         if (background != null) {
                             Divider()
-                            ArrowRow(Icons.Filled.Close, "Убрать фон") {
+                            ArrowRow(Icons.Rounded.Close, "Убрать фон") {
                                 Prefs.background = null
                                 background = null
                             }
                         }
                         Divider()
-                        SwitchRow(Icons.Filled.Palette, "Острые углы пузырей", sharp) { sharp = it; Prefs.sharpBubbles = it }
+                        SwitchRow(Icons.Rounded.Palette, "Острые углы пузырей", sharp) { sharp = it; Prefs.sharpBubbles = it }
                         Divider()
-                        SwitchRow(Icons.Filled.Storage, "Компактный список чатов", compact) { compact = it; Prefs.compactList = it }
+                        SwitchRow(Icons.Rounded.Storage, "Компактный список чатов", compact) { compact = it; Prefs.compactList = it }
                         Divider()
-                        SwitchRow(Icons.Filled.Settings, "Меньше анимаций", reduceMotion) { reduceMotion = it; Prefs.reduceMotion = it }
+                        SwitchRow(Icons.Rounded.Settings, "Меньше анимаций", reduceMotion) { reduceMotion = it; Prefs.reduceMotion = it }
                     }
                 }
 
                 // ---------- Уведомления ----------
                 item {
                     SettingsGroup("Уведомления") {
-                        SwitchRow(Icons.Filled.Notifications, "Уведомления", notifications) { notifications = it; Prefs.notifications = it }
+                        SwitchRow(Icons.Rounded.Notifications, "Уведомления", notifications) { notifications = it; Prefs.notifications = it }
                         Divider()
-                        SwitchRow(Icons.Filled.Settings, "Вибрация", vibration) { vibration = it; Prefs.vibration = it }
+                        SwitchRow(Icons.Rounded.Settings, "Вибрация", vibration) { vibration = it; Prefs.vibration = it }
                         Divider()
-                        SwitchRow(Icons.Filled.Chat, "Текст сообщения в уведомлении", notifPreview) { notifPreview = it; Prefs.notifPreview = it }
+                        SwitchRow(Icons.Rounded.Chat, "Текст сообщения в уведомлении", notifPreview) { notifPreview = it; Prefs.notifPreview = it }
                         Divider()
-                        SwitchRow(Icons.Filled.Notifications, "Тихо ночью (23:00–8:00)", quietNight) { quietNight = it; Prefs.quietNight = it }
+                        SwitchRow(Icons.Rounded.Notifications, "Тихо ночью (23:00–8:00)", quietNight) { quietNight = it; Prefs.quietNight = it }
                         Divider()
-                        ValueRow(Icons.Filled.Notifications, "Мелодия звонка", "Системная") { /* выбор мелодии позже */ }
+                        ValueRow(Icons.Rounded.Notifications, "Мелодия звонка", "Системная") { /* выбор мелодии позже */ }
                     }
                 }
 
@@ -229,30 +229,30 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit, onTab: (AppTab) -> 
                             Prefs.findBy = keys[i]
                         }
                         Divider()
-                        SwitchRow(Icons.Filled.Visibility, "Показывать «в сети»", showOnline) { showOnline = it; Prefs.showOnline = it }
+                        SwitchRow(Icons.Rounded.Visibility, "Показывать «в сети»", showOnline) { showOnline = it; Prefs.showOnline = it }
                         Divider()
-                        SwitchRow(Icons.Filled.Check, "Отметки о прочтении", readReceipts) { readReceipts = it; Prefs.readReceipts = it }
+                        SwitchRow(Icons.Rounded.Check, "Отметки о прочтении", readReceipts) { readReceipts = it; Prefs.readReceipts = it }
                         Divider()
-                        SwitchRow(Icons.Filled.Lock, "Время последнего входа", showLastSeen) { showLastSeen = it; Prefs.showLastSeen = it }
+                        SwitchRow(Icons.Rounded.Lock, "Время последнего входа", showLastSeen) { showLastSeen = it; Prefs.showLastSeen = it }
                         Divider()
-                        ArrowRow(Icons.Filled.Block, "Заблокированные") { dialog = "blocked" }
+                        ArrowRow(Icons.Rounded.Block, "Заблокированные") { dialog = "blocked" }
                     }
                 }
 
                 // ---------- Данные и память ----------
                 item {
                     SettingsGroup("Данные и память") {
-                        SwitchRow(Icons.Filled.Image, "Автозагрузка фото", autoPhoto) { autoPhoto = it; Prefs.autoPhoto = it }
+                        SwitchRow(Icons.Rounded.Image, "Автозагрузка фото", autoPhoto) { autoPhoto = it; Prefs.autoPhoto = it }
                         Divider()
-                        SwitchRow(Icons.Filled.Image, "Автозагрузка видео", autoVideo) { autoVideo = it; Prefs.autoVideo = it }
+                        SwitchRow(Icons.Rounded.Image, "Автозагрузка видео", autoVideo) { autoVideo = it; Prefs.autoVideo = it }
                         Divider()
-                        SwitchRow(Icons.Filled.Mic, "Автозагрузка голосовых", autoVoice) { autoVoice = it; Prefs.autoVoice = it }
+                        SwitchRow(Icons.Rounded.Mic, "Автозагрузка голосовых", autoVoice) { autoVoice = it; Prefs.autoVoice = it }
                         Divider()
-                        SwitchRow(Icons.Filled.Storage, "Экономия трафика", dataSaver) { dataSaver = it; Prefs.dataSaver = it }
+                        SwitchRow(Icons.Rounded.Storage, "Экономия трафика", dataSaver) { dataSaver = it; Prefs.dataSaver = it }
                         Divider()
-                        ValueRow(Icons.Filled.Storage, "Занято в кэше", formatMb(cache)) { }
+                        ValueRow(Icons.Rounded.Storage, "Занято в кэше", formatMb(cache)) { }
                         Divider()
-                        ActionRow(Icons.Filled.Delete, "Очистить кэш") {
+                        ActionRow(Icons.Rounded.Delete, "Очистить кэш") {
                             runCatching { context.cacheDir.listFiles()?.forEach { it.deleteRecursively() } }
                             cache = cacheBytes(context)
                         }
@@ -262,9 +262,9 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit, onTab: (AppTab) -> 
                 // ---------- Чаты ----------
                 item {
                     SettingsGroup("Чаты") {
-                        SwitchRow(Icons.Filled.Send, "Отправка по Enter", sendByEnter) { sendByEnter = it; Prefs.sendByEnter = it }
+                        SwitchRow(Icons.Rounded.Send, "Отправка по Enter", sendByEnter) { sendByEnter = it; Prefs.sendByEnter = it }
                         Divider()
-                        SwitchRow(Icons.Filled.Videocam, "Высокое качество кружков", hdCircles) { hdCircles = it; Prefs.hdCircles = it }
+                        SwitchRow(Icons.Rounded.Videocam, "Высокое качество кружков", hdCircles) { hdCircles = it; Prefs.hdCircles = it }
                     }
                 }
 
@@ -275,7 +275,7 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit, onTab: (AppTab) -> 
                             scope.launch { runCatching { onLogout() } }
                         }
                         Divider()
-                        ActionRow(Icons.Filled.Delete, "Удалить аккаунт", Color(0xFFE5484D)) { dialog = "delete" }
+                        ActionRow(Icons.Rounded.Delete, "Удалить аккаунт", Color(0xFFE5484D)) { dialog = "delete" }
                     }
                 }
 
@@ -284,9 +284,9 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit, onTab: (AppTab) -> 
                 // ---------- О приложении ----------
                 item {
                     SettingsGroup("О приложении") {
-                        ValueRow(Icons.Filled.Info, "Версия", version) { }
+                        ValueRow(Icons.Rounded.Info, "Версия", version) { }
                         Divider()
-                        ArrowRow(Icons.Filled.BugReport, "Сообщить об ошибке") {
+                        ArrowRow(Icons.Rounded.BugReport, "Сообщить об ошибке") {
                             runCatching {
                                 context.startActivity(
                                     Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).putExtra(Intent.EXTRA_SUBJECT, "Ошибка в Bloom")

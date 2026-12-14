@@ -42,7 +42,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -172,6 +172,9 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
     // Кружок отправляем только если запись не отменили
     var keepCircle by remember { mutableStateOf(false) }
     var chatMenu by remember { mutableStateOf(false) }
+    // Точка касания: меню сообщения открывается рядом с ней
+    var menuTouch by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
     var emojiMenu by remember { mutableStateOf(false) }
     val recorder = remember { VoiceRecorder(context) }
     val accent = Color(Prefs.accent)
@@ -382,11 +385,11 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                         }
                         // Справа: звонок и меню «⋮» (поиск теперь в меню)
                         Box {
-                            CircleButton(Icons.Filled.MoreVert, "Меню чата") { chatMenu = true }
+                            CircleButton(Icons.Rounded.MoreVert, "Меню чата") { chatMenu = true }
                             DropdownMenu(expanded = chatMenu, onDismissRequest = { chatMenu = false }) {
                                 DropdownMenuItem(
                                     text = { Text(if (searchOn) "Закрыть поиск" else "Поиск в чате") },
-                                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                                     onClick = {
                                         chatMenu = false
                                         searchOn = !searchOn
@@ -395,7 +398,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                 )
                             }
                         }
-                        CircleButton(Icons.Filled.Call, "Звонок") {
+                        CircleButton(Icons.Rounded.Call, "Звонок") {
                             scope.launch {
                                 runCatching { com.dumb.app.data.CallRepository.start(chatId) }
                                     .onSuccess { onStartCall(it) }
@@ -413,14 +416,14 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                 Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(14.dp)).background(BloomColors.Surface).padding(10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(if (editing != null) Icons.Filled.Edit else Icons.AutoMirrored.Filled.Reply, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground)
+                                Icon(if (editing != null) Icons.Rounded.Edit else Icons.AutoMirrored.Filled.Reply, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground)
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(if (editing != null) "Изменение" else "Ответ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onBackground)
                                     Text(previewOf(banner), maxLines = 1, color = BloomColors.TextDim, style = MaterialTheme.typography.bodyMedium)
                                 }
                                 Icon(
-                                    Icons.Filled.Close,
+                                    Icons.Rounded.Close,
                                     contentDescription = "Отмена",
                                     tint = BloomColors.TextDim,
                                     modifier = Modifier.pressScale {
@@ -432,11 +435,11 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                             }
                         }
                         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            RotatingIconButton(Icons.Filled.Add, "Вложения", rotated = showAttach) { showAttach = !showAttach }
+                            RotatingIconButton(Icons.Rounded.Add, "Вложения", rotated = showAttach) { showAttach = !showAttach }
                             Spacer(Modifier.width(8.dp))
                             // Эмодзи: быстрый набор прямо над полем ввода
                             Box {
-                                CircleButton(Icons.Filled.EmojiEmotions, "Эмодзи") { emojiMenu = true }
+                                CircleButton(Icons.Rounded.EmojiEmotions, "Эмодзи") { emojiMenu = true }
                                 DropdownMenu(expanded = emojiMenu, onDismissRequest = { emojiMenu = false }) {
                                     Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
                                         quickEmojis.forEach { e ->
@@ -548,8 +551,8 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                 IconSwap(Pair(input.isNotBlank() || locked, mode)) { (hasText, m) ->
                                     when {
                                         hasText -> Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Отправить", tint = Color.Black)
-                                        m == ComposerMode.VOICE -> Icon(Icons.Filled.Mic, contentDescription = "Голосовое", tint = Color.Black)
-                                        else -> Icon(Icons.Filled.Videocam, contentDescription = "Кружок", tint = Color.Black)
+                                        m == ComposerMode.VOICE -> Icon(Icons.Rounded.Mic, contentDescription = "Голосовое", tint = Color.Black)
+                                        else -> Icon(Icons.Rounded.Videocam, contentDescription = "Кружок", tint = Color.Black)
                                     }
                                 }
                             }
@@ -568,7 +571,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                 .clip(RoundedCornerShape(14.dp)).background(BloomColors.Surface).padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Filled.Star, contentDescription = "Закреплено", tint = accent)
+                            Icon(Icons.Rounded.Star, contentDescription = "Закреплено", tint = accent)
                             Spacer(Modifier.width(10.dp))
                             Text(previewOf(p), maxLines = 1, color = BloomColors.TextDim, style = MaterialTheme.typography.bodyMedium)
                         }
@@ -593,27 +596,27 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                 }
                 MenuItem(Icons.AutoMirrored.Filled.Reply, "Ответить") { replyTo = msg; menuFor = null }
                 if (!msg.deleted) msg.id?.let { id ->
-                    MenuItem(Icons.Filled.Star, if (msg.pinned_at != null) "Открепить" else "Закрепить") {
+                    MenuItem(Icons.Rounded.Star, if (msg.pinned_at != null) "Открепить" else "Закрепить") {
                         send { MessageExtras.setPinned(id, msg.pinned_at == null) }
                         menuFor = null
                     }
-                    MenuItem(Icons.Filled.Share, "Переслать") { forwardFor = msg; menuFor = null }
+                    MenuItem(Icons.Rounded.Share, "Переслать") { forwardFor = msg; menuFor = null }
                 }
                 if (msg.type == "text" && !msg.deleted) {
-                    MenuItem(Icons.Filled.ContentCopy, "Копировать") {
+                    MenuItem(Icons.Rounded.ContentCopy, "Копировать") {
                         clipboard.setText(AnnotatedString(msg.body.orEmpty()))
                         menuFor = null
                     }
                 }
                 if (msg.sender_id == myId && msg.type == "text" && !msg.deleted) {
-                    MenuItem(Icons.Filled.Edit, "Изменить") {
+                    MenuItem(Icons.Rounded.Edit, "Изменить") {
                         editing = msg
                         input = msg.body.orEmpty()
                         menuFor = null
                     }
                 }
                 if (!msg.deleted) {
-                    MenuItem(Icons.Filled.Delete, "Удалить", Color(0xFFE5484D)) {
+                    MenuItem(Icons.Rounded.Delete, "Удалить", Color(0xFFE5484D)) {
                         deleteFor = msg
                         menuFor = null
                     }
@@ -632,7 +635,12 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                             val nextMsg = shown.getOrNull(index + 1)
                             val lastInGroup = nextMsg == null || nextMsg.sender_id != msg.sender_id
                             val menuOpen = menuFor != null && menuFor?.id == msg.id
-                            Box(Modifier.animateItem()) {
+                            Box(Modifier.animateItem().pointerInput(Unit) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                                    menuTouch = down.position
+                                }
+                            }) {
                             MessageBubble(
                                 lastInGroup = lastInGroup,
                                 message = msg,
@@ -657,7 +665,8 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                             DropdownMenu(
                                 expanded = menuOpen,
                                 onDismissRequest = { menuFor = null },
-                                modifier = Modifier.background(Color(0xE6161618))
+                                modifier = Modifier.background(Color(0xE6161618)),
+                                offset = with(density) { androidx.compose.ui.unit.DpOffset(menuTouch.x.toDp(), menuTouch.y.toDp()) }
                             ) {
                                 messageMenu(msg)
                             }
@@ -705,11 +714,11 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
             shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
         ) {
             Row(Modifier.fillMaxWidth().padding(vertical = 24.dp, horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                SheetAction(Icons.Filled.Image, "Фото и видео") {
+                SheetAction(Icons.Rounded.Image, "Фото и видео") {
                     showAttach = false
                     mediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
                 }
-                SheetAction(Icons.Filled.Folder, "Любой файл") {
+                SheetAction(Icons.Rounded.Folder, "Любой файл") {
                     showAttach = false
                     filePicker.launch(arrayOf("*/*"))
                 }
@@ -901,7 +910,7 @@ private fun RecordingPanel(
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (locked) {
-            RoundIcon(Icons.Filled.Delete, "Отменить запись", onCancel)
+            RoundIcon(Icons.Rounded.Delete, "Отменить запись", onCancel)
             Spacer(Modifier.width(8.dp))
         }
         Box(Modifier.weight(1f)) {
@@ -911,7 +920,7 @@ private fun RecordingPanel(
         if (locked) {
             Spacer(Modifier.width(8.dp))
             RoundIcon(
-                if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
                 if (paused) "Продолжить запись" else "Пауза",
                 onTogglePause
             )
@@ -937,7 +946,7 @@ private fun CircleStatus(paused: Boolean, locked: Boolean) {
 @Composable
 private fun LockHint() {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Filled.KeyboardArrowUp, contentDescription = null, tint = BloomColors.TextDim, modifier = Modifier.size(18.dp))
+        Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = null, tint = BloomColors.TextDim, modifier = Modifier.size(18.dp))
         Text("закрепить", color = BloomColors.TextDim, style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -1030,7 +1039,7 @@ private fun VoiceBubble(path: String?, color: Color) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconSwap(playing) { p ->
-            Icon(if (p) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = "Воспроизвести", tint = color)
+            Icon(if (p) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = "Воспроизвести", tint = color)
         }
         Spacer(Modifier.width(8.dp))
         Text("Голосовое", color = color)
