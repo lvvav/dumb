@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -140,12 +141,12 @@ fun ChatListScreen(
                 chats.isEmpty() -> Text("Чатов пока нет. Нажми + и добавь друга по никнейму.", color = BloomColors.TextDim, modifier = Modifier.padding(padding).padding(20.dp))
                 // Список прокручивается под плавающей панелью (edge-to-edge)
                 else -> Column(Modifier.padding(top = padding.calculateTopPadding())) {
-                    androidx.compose.foundation.lazy.LazyRow(
+                    LazyRow(
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        androidx.compose.foundation.lazy.itemsIndexed(listOf("Все", "Личные", "Группы")) { i, name ->
-                            FolderPill(name, active = folder == i) { folder = i }
+                        items(3) { i ->
+                            FolderPill(listOf("Все", "Личные", "Группы")[i], active = folder == i) { folder = i }
                         }
                     }
                 LazyColumn(Modifier.weight(1f), state = listState, contentPadding = PaddingValues(bottom = 120.dp)) {
