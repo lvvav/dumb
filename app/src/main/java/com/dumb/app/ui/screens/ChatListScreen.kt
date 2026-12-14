@@ -91,12 +91,14 @@ fun ChatListScreen(
                     CircleButton(Icons.Filled.Settings, "Настройки", onOpenSettings)
                 }
             },
-            bottomBar = { AppBottomBar(AppTab.CHATS, onTab, compact = barCompact) },
-            floatingActionButton = {
-                // Круглая стеклянная кнопка рядом с плавающей панелью
-                GlassSurface(Modifier.size(60.dp).pressScale(onNewChat), shape = CircleShape) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.Add, contentDescription = "Новый чат", tint = MaterialTheme.colorScheme.onBackground)
+            // Плавающая панель и круглая кнопка создания чата рядом с ней
+            bottomBar = {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { AppBottomBar(AppTab.CHATS, onTab, compact = barCompact) }
+                    GlassSurface(Modifier.padding(end = 16.dp).size(60.dp).pressScale(onNewChat), shape = CircleShape) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.Add, contentDescription = "Новый чат", tint = MaterialTheme.colorScheme.onBackground)
+                        }
                     }
                 }
             }
