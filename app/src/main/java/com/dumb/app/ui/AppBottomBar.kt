@@ -2,6 +2,7 @@ package com.dumb.app.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
@@ -24,7 +25,8 @@ enum class AppTab { CHATS, FEED, CONTACTS, PROFILE, SETTINGS }
 @Composable
 fun AppBottomBar(selected: AppTab, onTab: (AppTab) -> Unit) {
     GlassSurface(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+        // Плавающая капсула: отступы по бокам и снизу, над системной панелью навигации
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
         shape = RoundedCornerShape(32.dp)
     ) {
         Row(

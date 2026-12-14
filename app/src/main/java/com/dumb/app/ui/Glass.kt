@@ -3,7 +3,7 @@ package com.dumb.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.draw.shadow
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -13,7 +13,12 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 
-/** Полупрозрачная «жидкостеклянная» поверхность: мягкий блик сверху, светящаяся рамка, лёгкая тонировка. */
+/**
+ * Стеклянная поверхность для плавающих элементов (шапки, нижняя панель, поле ввода, меню).
+ * Четыре слоя: тонированная подложка, тёмный внешний контур, световой блик на гранях и мягкая тень.
+ * Настоящий блюр фона здесь не делаем: на Compose он требует отдельного слоя RenderEffect и
+ * плохо работает на старых телефонах. Вместо него — полупрозрачный градиент, который выглядит так же дорого.
+ */
 @Composable
 fun GlassSurface(
     modifier: Modifier = Modifier,
@@ -23,14 +28,16 @@ fun GlassSurface(
 ) {
     Box(
         modifier
+            // 4. Мягкая тень: стекло парит над контентом
+            .shadow(elevation = 12.dp, shape = shape, clip = false, ambientColor = Color.Black, spotColor = Color.Black)
             .clip(shape)
-            .background(Color(0x59141418))
-            .background(Brush.verticalGradient(listOf(Color(0x3DFFFFFF), Color(0x12FFFFFF), Color(0x08FFFFFF))))
+            // 1. Подложка: тёмное тонирование rgba(22, 22, 24, 0.72) и лёгкое «запотевание» сверху
+            .background(Color(0xB8161618))
+            .background(Brush.verticalGradient(listOf(Color(0x14FFFFFF), Color(0x05FFFFFF))))
             .then(if (tint != null) Modifier.background(tint) else Modifier)
-            .border(
-                1.dp,
-                Brush.linearGradient(listOf(Color(0x80FFFFFF), Color(0x12FFFFFF), Color(0x40FFFFFF))),
-                shape
-            )
+            // 2. Тёмный внешний контур: отделяет стекло от чёрного фона
+            .border(1.dp, Color(0xFF050505), shape)
+            // 3. Специулярный блик: тонкая обводка, светлее сверху (0.22) и почти прозрачная снизу (0.04)
+            .border(0.5.dp, Brush.verticalGradient(listOf(Color(0x38FFFFFF), Color(0x0AFFFFFF))), shape)
     ) { content() }
 }

@@ -6,17 +6,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Color.Companion.White
 
-// AMOLED: фон чисто чёрный, поверхности почти чёрные, акцент белый.
+// Строго монохромная тёмная тема (OLED): чёрный фон, графитовые поверхности, белый акцент, без цветных пятен.
 object BloomColors {
     val Black = Color(0xFF000000)
-    val Surface = Color(0xFF0E0E10)
-    val SurfaceHigh = Color(0xFF1A1A1E)
-    val Outline = Color(0xFF26262B)
-    val TextDim = Color(0xFF8A8A93)
-    val Bubble = Color(0xFF1C1C21)
+    val Graphite = Color(0xFF0A0A0A)
+    val Surface = Color(0xFF0A0A0A)
+    val SurfaceHigh = Color(0xFF1C1C1E)
+    val Outline = Color(0xFF1C1C1E)
+    val TextDim = Color(0xFF8E8E93)
+    val Bubble = Color(0xFF141414)
     val Mine = White
     val MineText = Color.Black
-    val Accent = Color(0xFF7C4DFF)
+    val Accent = White
 }
 
 private val BloomDark = darkColorScheme(
