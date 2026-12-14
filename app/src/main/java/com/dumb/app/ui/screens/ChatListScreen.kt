@@ -28,7 +28,10 @@ import com.dumb.app.ui.AppTab
 import com.dumb.app.ui.CircleButton
 import com.dumb.app.ui.CrossfadeText
 import com.dumb.app.ui.EnterAnimation
+import com.dumb.app.ui.GlassSurface
 import com.dumb.app.ui.pressScale
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.CircleShape
 import com.dumb.app.ui.theme.BloomColors
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsOff
@@ -61,6 +64,12 @@ fun ChatListScreen(
         chats.sortedWith(compareByDescending<ChatItem> { ChatPrefs.isPinned(it.id) }.thenBy { it.title })
     }
 
+    // Прокрутили список вниз — нижняя панель сжимается
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val barCompact by androidx.compose.runtime.remember {
+        androidx.compose.runtime.derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 40 }
+    }
+
     EnterAnimation {
         Scaffold(
             containerColor = BloomColors.Black,
@@ -72,12 +81,14 @@ fun ChatListScreen(
                     CircleButton(Icons.Filled.Settings, "Настройки", onOpenSettings)
                 }
             },
-            bottomBar = { AppBottomBar(AppTab.CHATS, onTab) },
+            bottomBar = { AppBottomBar(AppTab.CHATS, onTab, compact = barCompact) },
             floatingActionButton = {
-                Box(
-                    Modifier.size(60.dp).pressScale(onNewChat).clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center
-                ) { Icon(Icons.Filled.Add, contentDescription = "Новый чат", tint = Color.Black) }
+                // Круглая стеклянная кнопка рядом с плавающей панелью
+                GlassSurface(Modifier.size(60.dp).pressScale(onNewChat), shape = CircleShape) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Add, contentDescription = "Новый чат", tint = MaterialTheme.colorScheme.onBackground)
+                    }
+                }
             }
         ) { padding ->
             when {
@@ -86,7 +97,8 @@ fun ChatListScreen(
                 }
                 error != null -> Text("Не удалось загрузить чаты: $error", color = Color(0xFFE5484D), modifier = Modifier.padding(padding).padding(20.dp))
                 chats.isEmpty() -> Text("Чатов пока нет. Нажми + и добавь друга по никнейму.", color = BloomColors.TextDim, modifier = Modifier.padding(padding).padding(20.dp))
-                else -> LazyColumn(Modifier.padding(padding)) {
+                // Список прокручивается под плавающей панелью (edge-to-edge)
+                else -> LazyColumn(Modifier.padding(top = padding.calculateTopPadding()), state = listState, contentPadding = PaddingValues(bottom = 120.dp)) {
                     items(sorted, key = { it.id }) { chat ->
                         ChatRow(
                             chat,
@@ -104,7 +116,7 @@ fun ChatListScreen(
     menuFor?.let { chat ->
         ModalBottomSheet(
             onDismissRequest = { menuFor = null },
-            containerColor = BloomColors.Surface,
+            containerColor = Color(0xE6161618),
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         ) {
             Column(Modifier.padding(bottom = 28.dp)) {

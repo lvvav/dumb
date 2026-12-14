@@ -14,7 +14,7 @@ object BloomColors {
     val SurfaceHigh = Color(0xFF1C1C1E)
     val Outline = Color(0xFF1C1C1E)
     val TextDim = Color(0xFF8E8E93)
-    val Bubble = Color(0xFF141414)
+    val Bubble = Color(0xFF18181A)
     val Mine = White
     val MineText = Color.Black
     val Accent = White

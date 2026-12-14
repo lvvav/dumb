@@ -88,6 +88,7 @@ import com.dumb.app.ui.IconSwap
 import com.dumb.app.ui.RotatingIconButton
 import com.dumb.app.ui.animatedColor
 import com.dumb.app.ui.pressScale
+import com.dumb.app.ui.GlassSurface
 import com.dumb.app.ui.theme.BloomColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -360,14 +361,19 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                 }
                             )
                         } else {
-                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                                CrossfadeText(
-                                    title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onBackground
-                                )
-                                if (typingUser != null) {
-                                    Text("печатает…", style = MaterialTheme.typography.labelSmall, color = BloomColors.TextDim)
+                            // Заголовок в стеклянной капсуле: имя собеседника и статус
+                            GlassSurface(Modifier.weight(1f).padding(start = 12.dp), shape = RoundedCornerShape(22.dp)) {
+                                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                                    CrossfadeText(
+                                        title,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onBackground
+                                    )
+                                    Text(
+                                        if (typingUser != null) "печатает…" else "в сети",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = BloomColors.TextDim
+                                    )
                                 }
                             }
                         }
@@ -419,8 +425,8 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(24.dp))
-                                    .background(BloomColors.Surface)
-                                    .border(1.dp, BloomColors.Outline, RoundedCornerShape(24.dp))
+                                    .background(Color(0xB8161618))
+                                    .border(0.5.dp, Color(0x38FFFFFF), RoundedCornerShape(24.dp))
                                     .padding(horizontal = 16.dp, vertical = 12.dp),
                                 contentAlignment = Alignment.CenterStart
                             ) {
@@ -580,7 +586,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
     menuFor?.let { msg ->
         ModalBottomSheet(
             onDismissRequest = { menuFor = null },
-            containerColor = BloomColors.Surface,
+            containerColor = Color(0xE6161618),
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         ) {
             Column(Modifier.padding(bottom = 28.dp)) {
@@ -633,7 +639,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
     forwardFor?.let { src ->
         ModalBottomSheet(
             onDismissRequest = { forwardFor = null },
-            containerColor = BloomColors.Surface,
+            containerColor = Color(0xE6161618),
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         ) {
             Column(Modifier.padding(bottom = 28.dp)) {
@@ -654,7 +660,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
     if (showAttach) {
         ModalBottomSheet(
             onDismissRequest = { showAttach = false },
-            containerColor = BloomColors.Surface,
+            containerColor = Color(0xE6161618),
             shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
         ) {
             Row(Modifier.fillMaxWidth().padding(vertical = 24.dp, horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -726,7 +732,7 @@ private fun MessageBubble(
                 Box(
                     Modifier
                         .clip(shape)
-                        .background(if (mine) accent else BloomColors.Bubble)
+                        .background(if (mine) BloomColors.Mine else BloomColors.Bubble)
                         .combinedClickable(onClick = {}, onLongClick = onLong)
                         .padding(horizontal = 12.dp, vertical = 10.dp)
                 ) {

@@ -3,6 +3,8 @@ package com.dumb.app.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
@@ -22,28 +24,30 @@ import com.dumb.app.ui.theme.BloomColors
 
 enum class AppTab { CHATS, FEED, CONTACTS, PROFILE, SETTINGS }
 
+// compact = true, когда список прокручен вниз: панель становится ниже, подписи скрываются
 @Composable
-fun AppBottomBar(selected: AppTab, onTab: (AppTab) -> Unit) {
+fun AppBottomBar(selected: AppTab, onTab: (AppTab) -> Unit, compact: Boolean = false) {
+    val verticalPad by animateDpAsState(if (compact) 4.dp else 10.dp, tween(250), label = "barPad")
     GlassSurface(
         // Плавающая капсула: отступы по бокам и снизу, над системной панелью навигации
-        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = verticalPad),
         shape = RoundedCornerShape(32.dp)
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            Modifier.fillMaxWidth().padding(vertical = if (compact) 2.dp else 8.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            BarItem(AppTab.CHATS, "Чаты", Icons.Filled.Email, selected, onTab)
-            BarItem(AppTab.CONTACTS, "Контакты", Icons.Filled.Group, selected, onTab)
-            BarItem(AppTab.SETTINGS, "Настройки", Icons.Filled.Settings, selected, onTab)
-            BarItem(AppTab.PROFILE, "Профиль", Icons.Filled.Person, selected, onTab)
+            BarItem(AppTab.CHATS, "Чаты", Icons.Filled.Email, selected, compact, onTab)
+            BarItem(AppTab.CONTACTS, "Контакты", Icons.Filled.Group, selected, compact, onTab)
+            BarItem(AppTab.SETTINGS, "Настройки", Icons.Filled.Settings, selected, compact, onTab)
+            BarItem(AppTab.PROFILE, "Профиль", Icons.Filled.Person, selected, compact, onTab)
         }
     }
 }
 
 @Composable
-private fun BarItem(tab: AppTab, label: String, icon: ImageVector, selected: AppTab, onTab: (AppTab) -> Unit) {
+private fun BarItem(tab: AppTab, label: String, icon: ImageVector, selected: AppTab, compact: Boolean, onTab: (AppTab) -> Unit) {
     val active = tab == selected
     val tint = if (active) MaterialTheme.colorScheme.primary else BloomColors.TextDim
     Column(
@@ -51,6 +55,6 @@ private fun BarItem(tab: AppTab, label: String, icon: ImageVector, selected: App
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(icon, contentDescription = label, tint = tint)
-        Text(label, style = MaterialTheme.typography.labelSmall, color = tint)
+        if (!compact) Text(label, style = MaterialTheme.typography.labelSmall, color = tint)
     }
 }
