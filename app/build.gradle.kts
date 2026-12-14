@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -33,7 +35,7 @@ android {
                 keyAlias = System.getenv("KEY_ALIAS")
                 keyPassword = System.getenv("KEY_PASSWORD")
             } else {
-                val props = java.util.Properties().apply {
+                val props = Properties().apply {
                     rootProject.file("keystore/keystore.properties").inputStream().use { load(it) }
                 }
                 storeFile = rootProject.file("keystore/" + props.getProperty("storeFile"))
