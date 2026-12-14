@@ -23,6 +23,7 @@ import com.dumb.app.data.ChatItem
 import com.dumb.app.data.ChatPrefs
 import com.dumb.app.data.ChatRepository
 import com.dumb.app.data.Prefs
+import androidx.compose.runtime.getValue
 import com.dumb.app.ui.AppBottomBar
 import com.dumb.app.ui.AppTab
 import com.dumb.app.ui.CircleButton
