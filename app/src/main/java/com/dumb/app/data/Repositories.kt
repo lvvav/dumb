@@ -162,6 +162,10 @@ class VoiceRecorder(private val context: Context) {
 
     fun amplitude(): Int = runCatching { recorder?.maxAmplitude ?: 0 }.getOrDefault(0)
 
+    // Пауза и возобновление записи (Android 7+, у нас minSdk 26 — поддерживается)
+    fun pause() { runCatching { recorder?.pause() } }
+    fun resume() { runCatching { recorder?.resume() } }
+
     fun stop(): File? {
         recorder?.apply {
             runCatching { stop() }

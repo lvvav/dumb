@@ -2,7 +2,6 @@ package com.dumb.app
 
 import android.Manifest
 import android.content.Intent
-import android.widget.Toast
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -16,6 +15,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
@@ -73,14 +74,8 @@ class MainActivity : ComponentActivity() {
     private fun handleAuthLink(i: Intent) {
         val data = i.data ?: return
         if (data.scheme != "bloom") return
-        try {
-            val q = (data.query ?: "").take(60)
-            val f = (data.encodedFragment ?: "").take(60)
-            Toast.makeText(this, "Ссылка: ?$q #$f", Toast.LENGTH_LONG).show()
-            Supa.client.handleDeeplinks(i)
-        } catch (e: Exception) {
-            Toast.makeText(this, "Вход: ошибка ${e.message}", Toast.LENGTH_LONG).show()
-        }
+        // Ошибки входа молча пропускаем: экран входа остаётся, пользователь может повторить
+        runCatching { Supa.client.handleDeeplinks(i) }
     }
 
     private fun readCallIntent(i: Intent) {
@@ -92,12 +87,12 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun BloomRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> Unit) {
-    var screen by remember { mutableStateOf<Screen>(Screen.Login) }
+    // Пока неизвестно, вошли ли мы: пустой экран, а не форма входа
+    var screen by remember { mutableStateOf<Screen>(Screen.Splash) }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
 
     // Системная кнопка «назад» ведёт на предыдущий экран, а не выкидывает из приложения
-    BackHandler(enabled = screen != Screen.Chats && screen != Screen.Login && screen != Screen.SetupProfile) {
+    BackHandler(enabled = screen != Screen.Chats && screen != Screen.Login && screen != Screen.SetupProfile && screen != Screen.Splash) {
         screen = backTarget(screen)
     }
 
@@ -112,13 +107,14 @@ private fun BloomRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> U
     // Экран зависит от входа: вошёл — список чатов, вышел — экран входа.
     LaunchedEffect(Unit) {
         Supa.client.auth.sessionStatus.collect { status ->
-            Toast.makeText(context, "Статус входа: ${status::class.simpleName}", Toast.LENGTH_SHORT).show()
             when (status) {
                 is SessionStatus.Authenticated -> {
                     PushRegistrar.registerCurrent()
-                    if (screen is Screen.Login) {
+                    if (screen is Screen.Login || screen is Screen.Splash) {
+                        // Сразу открываем список чатов, а профиль проверяем в фоне
+                        screen = Screen.Chats
                         val profile = runCatching { ProfileRepository.me() }.getOrNull()
-                        screen = if (profile == null || profile.username.isNullOrBlank()) Screen.SetupProfile else Screen.Chats
+                        if (profile != null && profile.username.isNullOrBlank()) screen = Screen.SetupProfile
                     }
                 }
                 is SessionStatus.NotAuthenticated -> screen = Screen.Login
@@ -137,6 +133,7 @@ private fun BloomRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> U
         label = "nav"
     ) { s ->
         when (s) {
+            Screen.Splash -> Box(Modifier.fillMaxSize())
             Screen.Login -> AuthScreen(onLoggedIn = { })
             Screen.Chats -> ChatListScreen(
                 onOpenChat = { id, title -> screen = Screen.Chat(id, title) },
@@ -194,6 +191,7 @@ private fun tabScreen(tab: AppTab): Screen = when (tab) {
 
 sealed interface Screen {
     val depth: Int
+    data object Splash : Screen { override val depth = 0 }
     data object Login : Screen { override val depth = 0 }
     data object SetupProfile : Screen { override val depth = 0 }
     data object Chats : Screen { override val depth = 1 }

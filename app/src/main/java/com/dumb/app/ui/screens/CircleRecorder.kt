@@ -41,7 +41,7 @@ private class RecordingHolder {
 // Кружок пишется, пока палец прижат: показывается круглое превью с фронтальной камеры.
 // Запись останавливается сама через 60 секунд (onLimit) или когда компонент убирают (отпустили палец).
 @Composable
-fun CircleCapture(onFinished: (File?) -> Unit, onLimit: () -> Unit) {
+fun CircleCapture(paused: Boolean, onFinished: (File?) -> Unit, onLimit: () -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val previewView = remember { PreviewView(context) }
@@ -49,7 +49,13 @@ fun CircleCapture(onFinished: (File?) -> Unit, onLimit: () -> Unit) {
     val file = remember { File(context.cacheDir, "circle_${System.currentTimeMillis()}.mp4") }
     val finishedCallback by rememberUpdatedState(onFinished)
     val limitCallback by rememberUpdatedState(onLimit)
+    val pausedNow by rememberUpdatedState(paused)
     var seconds by remember { mutableStateOf(0) }
+
+    // Пауза видеозаписи CameraX: на паузе кадры не пишутся, таймер тоже стоит
+    LaunchedEffect(paused) {
+        runCatching { if (paused) holder.recording?.pause() else holder.recording?.resume() }
+    }
 
     DisposableEffect(Unit) {
         val future = ProcessCameraProvider.getInstance(context)
@@ -68,6 +74,8 @@ fun CircleCapture(onFinished: (File?) -> Unit, onLimit: () -> Unit) {
                         finishedCallback(if (!event.hasError() && file.length() > 0) file else null)
                     }
                 }
+            // Если паузу включили раньше, чем запись реально стартовала
+            if (pausedNow) runCatching { holder.recording?.pause() }
         }, ContextCompat.getMainExecutor(context))
         onDispose { holder.recording?.stop() }
     }
@@ -75,7 +83,7 @@ fun CircleCapture(onFinished: (File?) -> Unit, onLimit: () -> Unit) {
     LaunchedEffect(Unit) {
         while (seconds < 60) {
             delay(1000)
-            seconds++
+            if (!pausedNow) seconds++
         }
         limitCallback()
     }

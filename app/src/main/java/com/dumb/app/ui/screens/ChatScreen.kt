@@ -27,6 +27,10 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -159,6 +163,12 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
     }
     var holding by remember { mutableStateOf(false) }
     var holdMs by remember { mutableStateOf(0L) }
+    // Запись закреплена свайпом вверх: отпускать палец уже не нужно
+    var locked by remember { mutableStateOf(false) }
+    var paused by remember { mutableStateOf(false) }
+    var recStartedAt by remember { mutableStateOf(0L) }
+    // Кружок отправляем только если запись не отменили
+    var keepCircle by remember { mutableStateOf(false) }
     val recorder = remember { VoiceRecorder(context) }
     val accent = Color(Prefs.accent)
     val background = Prefs.background
@@ -175,6 +185,15 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
 
     // Черновик сохраняется при выходе из чата
     DisposableEffect(chatId) { onDispose { ChatPrefs.setDraft(chatId, input) } }
+
+    // Перечитывает сообщения: сразу после отправки и периодически как страховка на случай, если realtime не доставил
+    suspend fun reloadMessages() {
+        runCatching { MessageRepository.fetch(chatId) }.onSuccess { list ->
+            val hidden = runCatching { MessageActions.hiddenIds() }.getOrDefault(emptySet())
+            val fresh = list.filter { it.id !in hidden }
+            if (fresh != messages) messages = fresh
+        }
+    }
 
     suspend fun reloadReactions() {
         runCatching { MessageActions.reactions(messages.mapNotNull { it.id }) }.onSuccess { reactions = it }
@@ -210,6 +229,12 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
         launch { runCatching { MessageExtras.listenReceipts { scope.launch { reloadReceipts() } } } }
         launch { runCatching { typing.listen { typingUser = it } } }
         launch {
+            while (true) {
+                delay(2500)
+                reloadMessages()
+            }
+        }
+        launch {
             runCatching {
                 MessageRepository.listen(chatId) { row ->
                     if (messages.none { it.id == row.id }) messages = messages + row
@@ -233,8 +258,12 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
         }
     }
 
+    // Любое действие с сообщениями сразу обновляет список, поэтому новое сообщение видно без перезахода
     fun send(block: suspend () -> Unit) {
-        scope.launch { runCatching { block() }.onFailure { error = it.message ?: "Не отправлено" } }
+        scope.launch {
+            runCatching { block() }.onFailure { error = it.message ?: "Не отправлено" }
+            reloadMessages()
+        }
     }
 
     val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -251,13 +280,44 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
     }
 
     val onCircleFinished: (File?) -> Unit = { file ->
-        if (file != null && holdMs >= 500) {
+        if (file != null && keepCircle) {
             send {
                 MessageRepository.sendMedia(chatId, "video_circle", file.readBytes(), "mp4")
                 file.delete()
             }
         } else {
             file?.delete()
+        }
+    }
+
+    // Заканчивает запись: keep = true — отправить (если она длиннее полсекунды), false — отменить
+    fun finishRecording(keep: Boolean) {
+        val elapsed = System.currentTimeMillis() - recStartedAt
+        val sendIt = keep && elapsed >= 500
+        if (mode == ComposerMode.VOICE) {
+            val file = recorder.stop()
+            if (sendIt && file != null) {
+                send {
+                    MessageRepository.sendMedia(chatId, "voice", file.readBytes(), "m4a")
+                    file.delete()
+                }
+            } else {
+                file?.delete()
+            }
+        } else {
+            // Кружок отдаёт файл в onCircleFinished, когда CircleCapture закроется
+            keepCircle = sendIt
+        }
+        holdMs = elapsed
+        holding = false
+        locked = false
+        paused = false
+    }
+
+    fun togglePause() {
+        paused = !paused
+        if (mode == ComposerMode.VOICE) {
+            if (paused) recorder.pause() else recorder.resume()
         }
     }
 
@@ -365,8 +425,14 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                 contentAlignment = Alignment.CenterStart
                             ) {
                                 when {
-                                    holding && currentMode == ComposerMode.VOICE -> RecordingBar(recorder)
-                                    holding -> Text("Запись кружка…", color = BloomColors.TextDim, style = MaterialTheme.typography.bodyLarge)
+                                    holding -> RecordingPanel(
+                                        circle = currentMode == ComposerMode.CIRCLE,
+                                        recorder = recorder,
+                                        locked = locked,
+                                        paused = paused,
+                                        onCancel = { finishRecording(keep = false) },
+                                        onTogglePause = { togglePause() }
+                                    )
                                     else -> {
                                         if (input.isEmpty()) Text("Сообщение", color = BloomColors.TextDim, style = MaterialTheme.typography.bodyLarge)
                                         BasicTextField(
@@ -388,42 +454,61 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                     .size(48.dp)
                                     .graphicsLayer { scaleX = holdScale; scaleY = holdScale }
                                     .clip(RoundedCornerShape(morphRadius))
-                                    .background(animatedColor(if (holding) Color(0xFFE5484D) else MaterialTheme.colorScheme.primary))
+                                    .background(animatedColor(if (holding && !locked) Color(0xFFE5484D) else MaterialTheme.colorScheme.primary))
                                     .pointerInput(Unit) {
-                                        detectTapGestures(
-                                            onTap = {
-                                                if (currentInput.isNotBlank()) submitText()
-                                                else if (!holding) mode = if (currentMode == ComposerMode.VOICE) ComposerMode.CIRCLE else ComposerMode.VOICE
-                                            },
-                                            onPress = {
-                                                if (currentInput.isNotBlank()) { tryAwaitRelease(); return@detectTapGestures }
-                                                if (!hasPermissions()) { permLauncher.launch(permissions); tryAwaitRelease(); return@detectTapGestures }
-                                                val start = System.currentTimeMillis()
-                                                if (currentMode == ComposerMode.VOICE) {
-                                                    val ok = runCatching { recorder.start() }.isSuccess
-                                                    if (!ok) { error = "Не удалось начать запись"; tryAwaitRelease(); return@detectTapGestures }
-                                                }
-                                                holding = true
-                                                tryAwaitRelease()
-                                                holdMs = System.currentTimeMillis() - start
-                                                holding = false
-                                                if (currentMode == ComposerMode.VOICE) {
-                                                    val file = recorder.stop()
-                                                    if (file != null && holdMs >= 500) {
-                                                        send {
-                                                            MessageRepository.sendMedia(chatId, "voice", file.readBytes(), "m4a")
-                                                            file.delete()
-                                                        }
-                                                    } else {
-                                                        file?.delete()
-                                                    }
+                                        val lockDistance = 72.dp.toPx()
+                                        awaitEachGesture {
+                                            val down = awaitFirstDown()
+                                            // Запись закреплена: касание отправляет её
+                                            if (locked) {
+                                                waitForUpOrCancellation()
+                                                finishRecording(keep = true)
+                                                return@awaitEachGesture
+                                            }
+                                            // Есть текст: касание отправляет сообщение
+                                            if (currentInput.isNotBlank()) {
+                                                if (waitForUpOrCancellation() != null) submitText()
+                                                return@awaitEachGesture
+                                            }
+                                            if (!hasPermissions()) {
+                                                permLauncher.launch(permissions)
+                                                waitForUpOrCancellation()
+                                                return@awaitEachGesture
+                                            }
+                                            val startedAt = System.currentTimeMillis()
+                                            if (currentMode == ComposerMode.VOICE && !runCatching { recorder.start() }.isSuccess) {
+                                                error = "Не удалось начать запись"
+                                                waitForUpOrCancellation()
+                                                return@awaitEachGesture
+                                            }
+                                            recStartedAt = startedAt
+                                            paused = false
+                                            locked = false
+                                            holding = true
+                                            // Свайп вверх закрепляет запись: палец можно убрать
+                                            while (true) {
+                                                val event = awaitPointerEvent()
+                                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                                if (!change.pressed) break
+                                                if (change.position.y - down.position.y < -lockDistance) {
+                                                    change.consume()
+                                                    locked = true
+                                                    break
                                                 }
                                             }
-                                        )
+                                            if (locked) return@awaitEachGesture
+                                            // Палец отпущен без закрепления: отправляем, если запись достаточно длинная
+                                            val duration = System.currentTimeMillis() - startedAt
+                                            finishRecording(keep = true)
+                                            // Короткое касание без записи переключает голосовое и кружок
+                                            if (duration < 300) {
+                                                mode = if (currentMode == ComposerMode.VOICE) ComposerMode.CIRCLE else ComposerMode.VOICE
+                                            }
+                                        }
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                IconSwap(Pair(input.isNotBlank(), mode)) { (hasText, m) ->
+                                IconSwap(Pair(input.isNotBlank() || locked, mode)) { (hasText, m) ->
                                     when {
                                         hasText -> Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Отправить", tint = Color.Black)
                                         m == ComposerMode.VOICE -> Icon(Icons.Filled.Mic, contentDescription = "Голосовое", tint = Color.Black)
@@ -485,7 +570,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
             // Кружок на время удержания: круглое превью над панелью ввода
             if (holding && mode == ComposerMode.CIRCLE) {
                 Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 100.dp)) {
-                    CircleCapture(onFinished = onCircleFinished, onLimit = { holding = false })
+                    CircleCapture(paused = paused, onFinished = onCircleFinished, onLimit = { finishRecording(keep = true) })
                 }
             }
         }
@@ -721,16 +806,21 @@ private fun statusOf(message: MessageRow, receipts: List<ReceiptRow>, myId: Stri
 }
 
 // Полоса записи голосового: красная точка, таймер и волна, которая реагирует на громкость.
+// Полоса записи голосового. На паузе таймер стоит и волна выравнивается.
+// Пока запись не закреплена, вместо волны показываем подсказку про свайп вверх.
 @Composable
-private fun RecordingBar(recorder: VoiceRecorder) {
+private fun RecordingBar(recorder: VoiceRecorder, paused: Boolean, locked: Boolean) {
     val levels = remember { mutableStateListOf<Float>() }
     var seconds by remember { mutableStateOf(0) }
+    val pausedNow by rememberUpdatedState(paused)
     LaunchedEffect(Unit) {
-        val startedAt = System.currentTimeMillis()
+        var active = 0L
         while (true) {
-            levels.add((recorder.amplitude() / 12000f).coerceIn(0.05f, 1f))
+            val level = if (pausedNow) 0.05f else (recorder.amplitude() / 12000f).coerceIn(0.05f, 1f)
+            levels.add(level)
             if (levels.size > 30) levels.removeAt(0)
-            seconds = ((System.currentTimeMillis() - startedAt) / 1000).toInt()
+            if (!pausedNow) active += 90
+            seconds = (active / 1000).toInt()
             delay(90)
         }
     }
@@ -740,8 +830,77 @@ private fun RecordingBar(recorder: VoiceRecorder) {
         Text("%d:%02d".format(seconds / 60, seconds % 60), color = MaterialTheme.colorScheme.onBackground)
         Spacer(Modifier.width(12.dp))
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            levels.forEach { WaveBar(it) }
+            if (locked) {
+                levels.forEach { WaveBar(it) }
+            } else {
+                LockHint()
+            }
         }
+    }
+}
+
+// Панель записи в строке ввода: пока палец прижат — только статус.
+// После закрепления появляются кнопки отмены и паузы (значками).
+@Composable
+private fun RecordingPanel(
+    circle: Boolean,
+    recorder: VoiceRecorder,
+    locked: Boolean,
+    paused: Boolean,
+    onCancel: () -> Unit,
+    onTogglePause: () -> Unit
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (locked) {
+            RoundIcon(Icons.Filled.Delete, "Отменить запись", onCancel)
+            Spacer(Modifier.width(8.dp))
+        }
+        Box(Modifier.weight(1f)) {
+            if (circle) CircleStatus(paused = paused, locked = locked)
+            else RecordingBar(recorder, paused, locked)
+        }
+        if (locked) {
+            Spacer(Modifier.width(8.dp))
+            RoundIcon(
+                if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                if (paused) "Продолжить запись" else "Пауза",
+                onTogglePause
+            )
+        }
+    }
+}
+
+@Composable
+private fun CircleStatus(paused: Boolean, locked: Boolean) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (paused) {
+            Box(Modifier.size(10.dp).clip(CircleShape).background(BloomColors.TextDim))
+        } else {
+            PulsingDot()
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(if (paused) "Кружок на паузе" else "Запись кружка", color = MaterialTheme.colorScheme.onBackground)
+        Spacer(Modifier.weight(1f))
+        if (!locked) LockHint()
+    }
+}
+
+@Composable
+private fun LockHint() {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Filled.KeyboardArrowUp, contentDescription = null, tint = BloomColors.TextDim, modifier = Modifier.size(18.dp))
+        Text("закрепить", color = BloomColors.TextDim, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+// Круглая кнопка-значок для записи (отмена, пауза)
+@Composable
+private fun RoundIcon(icon: ImageVector, description: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(40.dp).clip(CircleShape).background(BloomColors.SurfaceHigh).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = description, tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(20.dp))
     }
 }
 

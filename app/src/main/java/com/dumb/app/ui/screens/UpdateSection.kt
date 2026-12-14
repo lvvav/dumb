@@ -26,10 +26,13 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.dumb.app.data.UpdateState
+import com.dumb.app.data.UpdateWorker
 import com.dumb.app.data.Updater
 import com.dumb.app.ui.theme.BloomColors
-import kotlinx.coroutines.flow.catch
+import androidx.work.WorkInfo
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.UUID
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -38,6 +41,44 @@ fun UpdateSection(currentVersion: String) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf<UpdateState>(UpdateState.Idle) }
+    // id фоновой загрузки: по нему опрашиваем именно эту задачу, а не старую
+    var workId by remember { mutableStateOf<UUID?>(null) }
+
+    // Открыли настройки, пока файл качается в фоне: показываем текущий прогресс
+    LaunchedEffect(Unit) {
+        Updater.activeWork(context)?.let { info ->
+            workId = info.id
+            state = UpdateState.Downloading(
+                info.progress.getLong(UpdateWorker.KEY_DONE, 0L),
+                info.progress.getLong(UpdateWorker.KEY_TOTAL, 0L)
+            )
+        }
+    }
+
+    // Опрос одной загрузки: прогресс берём из WorkManager, поэтому он не зависит от экрана
+    LaunchedEffect(workId) {
+        val id = workId ?: return@LaunchedEffect
+        while (true) {
+            val info = Updater.workById(context, id)
+            if (info != null) {
+                when (info.state) {
+                    WorkInfo.State.SUCCEEDED -> {
+                        state = UpdateState.Ready(Updater.downloadedFile(context))
+                        return@LaunchedEffect
+                    }
+                    WorkInfo.State.FAILED, WorkInfo.State.CANCELLED -> {
+                        state = UpdateState.Failed("Загрузка прервалась. Попробуйте снова")
+                        return@LaunchedEffect
+                    }
+                    else -> state = UpdateState.Downloading(
+                        info.progress.getLong(UpdateWorker.KEY_DONE, 0L),
+                        info.progress.getLong(UpdateWorker.KEY_TOTAL, 0L)
+                    )
+                }
+            }
+            delay(400)
+        }
+    }
 
     SettingsGroup("Обновление") {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -60,11 +101,9 @@ fun UpdateSection(currentVersion: String) {
                 is UpdateState.Available -> {
                     Text("Доступна версия ${s.version}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)
                     ActionRow(Icons.Filled.Download, "Скачать · ${mbText(s.asset.size)}") {
-                        scope.launch {
-                            Updater.download(context, s.asset)
-                                .catch { state = UpdateState.Failed(it.message ?: "Не удалось скачать") }
-                                .collect { state = it }
-                        }
+                        // Загрузка идёт в WorkManager: продолжится, даже если приложение закрыть
+                        workId = Updater.enqueueDownload(context, s.asset)
+                        state = UpdateState.Downloading(0L, s.asset.size)
                     }
                 }
 

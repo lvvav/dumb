@@ -3,11 +3,16 @@ package com.dumb.app.data
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.workDataOf
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
+import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -61,36 +66,31 @@ object Updater {
         }
     }
 
-    fun download(context: Context, asset: ReleaseAsset): Flow<UpdateState> = flow {
-        val dir = File(context.cacheDir, "update").apply { mkdirs() }
-        val file = File(dir, "dumb-update.apk")
-        val conn = (URL(asset.browser_download_url).openConnection() as HttpURLConnection).apply {
-            instanceFollowRedirects = true
-            connectTimeout = 15000
-            readTimeout = 30000
-        }
-        if (conn.responseCode !in 200..299) error("Сервер ответил ${conn.responseCode}")
-        val total = conn.contentLengthLong.takeIf { it > 0 } ?: asset.size
-        var done = 0L
-        var lastEmit = 0L
-        conn.inputStream.use { input ->
-            file.outputStream().use { out ->
-                val buf = ByteArray(64 * 1024)
-                while (true) {
-                    val n = input.read(buf)
-                    if (n < 0) break
-                    out.write(buf, 0, n)
-                    done += n
-                    // Не чаще раза в 128 КБ, чтобы не перерисовывать интерфейс постоянно
-                    if (done - lastEmit >= 128 * 1024 || done == total) {
-                        lastEmit = done
-                        emit(UpdateState.Downloading(done, total))
-                    }
-                }
-            }
-        }
-        emit(UpdateState.Ready(file))
-    }.flowOn(Dispatchers.IO)
+    const val FILE_NAME = "dumb-update.apk"
+    private const val WORK_NAME = "bloom-update-download"
+
+    // Ставит загрузку в очередь WorkManager и возвращает её id. Если загрузка уже идёт, новую не запускаем.
+    fun enqueueDownload(context: Context, asset: ReleaseAsset): UUID {
+        val request = OneTimeWorkRequestBuilder<UpdateWorker>()
+            .setInputData(workDataOf(UpdateWorker.KEY_URL to asset.browser_download_url, UpdateWorker.KEY_SIZE to asset.size))
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, ExistingWorkPolicy.KEEP, request)
+        return request.id
+    }
+
+    // Состояние конкретной загрузки по id (так не спутаешь с прошлой, уже скачанной).
+    suspend fun workById(context: Context, id: UUID): WorkInfo? = withContext(Dispatchers.IO) {
+        runCatching { WorkManager.getInstance(context).getWorkInfoById(id).get() }.getOrNull()
+    }
+
+    // Последняя загрузка, если она ещё идёт: нужна, чтобы подхватить прогресс после возврата в настройки.
+    suspend fun activeWork(context: Context): WorkInfo? = withContext(Dispatchers.IO) {
+        runCatching { WorkManager.getInstance(context).getWorkInfosForUniqueWork(WORK_NAME).get() }
+            .getOrNull()?.firstOrNull { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING }
+    }
+
+    fun downloadedFile(context: Context): File = File(File(context.cacheDir, "update"), FILE_NAME)
 
     // Установка через системный установщик: нужно разрешение «установка из этого приложения».
     fun install(context: Context, file: File) {
