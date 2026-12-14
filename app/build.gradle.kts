@@ -22,20 +22,30 @@ android {
 
     // Подпись: постоянный ключ из секретов CI, иначе обновления не установятся поверх друг друга.
     // Без секретов (локальная сборка) используется debug-ключ.
+    // Постоянный ключ: лежит в keystore/ и нужен, чтобы обновления ставились поверх старой версии.
+    // Если в CI заданы секреты KEYSTORE_PATH, используем их; иначе — ключ из репозитория.
     signingConfigs {
         create("stable") {
-            val ks = System.getenv("KEYSTORE_PATH")
-            if (ks != null) {
-                storeFile = file(ks)
+            val envKs = System.getenv("KEYSTORE_PATH")
+            if (envKs != null) {
+                storeFile = file(envKs)
                 storePassword = System.getenv("KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("KEY_ALIAS")
                 keyPassword = System.getenv("KEY_PASSWORD")
+            } else {
+                val props = java.util.Properties().apply {
+                    rootProject.file("keystore/keystore.properties").inputStream().use { load(it) }
+                }
+                storeFile = rootProject.file("keystore/" + props.getProperty("storeFile"))
+                storePassword = props.getProperty("storePassword")
+                keyAlias = props.getProperty("keyAlias")
+                keyPassword = props.getProperty("keyPassword")
             }
         }
     }
     buildTypes {
         release {
-            signingConfig = if (System.getenv("KEYSTORE_PATH") != null) signingConfigs.getByName("stable") else signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("stable")
         }
     }
 
