@@ -16,8 +16,8 @@ android {
         applicationId = "com.dumb.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 23
-        versionName = "0.1.22"
+        versionCode = 24
+        versionName = "0.1.23"
         // Только arm64: Jitsi SDK тянет нативные библиотеки для всех архитектур, это главный вес APK
         ndk { abiFilters += listOf("arm64-v8a") }
     }
@@ -78,6 +78,8 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.8.0")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
+    // Настоящий блюр фона за стеклянными элементами
+    implementation("dev.chrisbanes.haze:haze:0.7.3")
     implementation(platform("io.github.jan-tennert.supabase:bom:3.0.3"))
     implementation("io.github.jan-tennert.supabase:auth-kt")
     implementation("io.github.jan-tennert.supabase:postgrest-kt")

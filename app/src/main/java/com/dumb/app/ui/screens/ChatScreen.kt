@@ -35,6 +35,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -170,6 +171,8 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
     var recStartedAt by remember { mutableStateOf(0L) }
     // Кружок отправляем только если запись не отменили
     var keepCircle by remember { mutableStateOf(false) }
+    var chatMenu by remember { mutableStateOf(false) }
+    var emojiMenu by remember { mutableStateOf(false) }
     val recorder = remember { VoiceRecorder(context) }
     val accent = Color(Prefs.accent)
     val background = Prefs.background
@@ -377,9 +380,20 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                 }
                             }
                         }
-                        CircleButton(Icons.Filled.Search, if (searchOn) "Закрыть поиск" else "Поиск") {
-                            searchOn = !searchOn
-                            if (!searchOn) query = ""
+                        // Справа: звонок и меню «⋮» (поиск теперь в меню)
+                        Box {
+                            CircleButton(Icons.Filled.MoreVert, "Меню чата") { chatMenu = true }
+                            DropdownMenu(expanded = chatMenu, onDismissRequest = { chatMenu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(if (searchOn) "Закрыть поиск" else "Поиск в чате") },
+                                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                                    onClick = {
+                                        chatMenu = false
+                                        searchOn = !searchOn
+                                        if (!searchOn) query = ""
+                                    }
+                                )
+                            }
                         }
                         CircleButton(Icons.Filled.Call, "Звонок") {
                             scope.launch {
@@ -419,6 +433,23 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                         }
                         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             RotatingIconButton(Icons.Filled.Add, "Вложения", rotated = showAttach) { showAttach = !showAttach }
+                            Spacer(Modifier.width(8.dp))
+                            // Эмодзи: быстрый набор прямо над полем ввода
+                            Box {
+                                CircleButton(Icons.Filled.EmojiEmotions, "Эмодзи") { emojiMenu = true }
+                                DropdownMenu(expanded = emojiMenu, onDismissRequest = { emojiMenu = false }) {
+                                    Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                        quickEmojis.forEach { e ->
+                                            Box(Modifier.size(44.dp).pressScale {
+                                                input += e
+                                                emojiMenu = false
+                                            }, contentAlignment = Alignment.Center) {
+                                                Text(e, style = MaterialTheme.typography.titleLarge)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                             Spacer(Modifier.width(8.dp))
                             Box(
                                 Modifier
@@ -542,54 +573,9 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                             Text(previewOf(p), maxLines = 1, color = BloomColors.TextDim, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
-                    LazyColumn(
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        items(shown, key = { it.id ?: it.hashCode().toString() }) { msg ->
-                            val quoted = msg.reply_to?.let { id -> messages.firstOrNull { it.id == id } }
-                            val mine = msg.sender_id == myId
-                            MessageBubble(
-                                message = msg,
-                                mine = mine,
-                                accent = accent,
-                                quoted = quoted,
-                                status = if (mine) statusOf(msg, receipts, myId) else null,
-                                reactions = reactions.filter { it.message_id == msg.id },
-                                myId = myId,
-                                onLong = { menuFor = msg },
-                                onReact = { emoji ->
-                                    val id = msg.id ?: return@MessageBubble
-                                    val already = reactions.any { it.message_id == id && it.emoji == emoji && it.user_id == myId }
-                                    send {
-                                        MessageActions.toggleReaction(id, emoji, already)
-                                        reloadReactions()
-                                    }
-                                },
-                                modifier = Modifier.animateItem()
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Кружок на время удержания: круглое превью над панелью ввода
-            if (holding && mode == ComposerMode.CIRCLE) {
-                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 100.dp)) {
-                    CircleCapture(paused = paused, onFinished = onCircleFinished, onLimit = { finishRecording(keep = true) })
-                }
-            }
-        }
-    }
-
-    // Меню сообщения по долгому нажатию
-    menuFor?.let { msg ->
-        ModalBottomSheet(
-            onDismissRequest = { menuFor = null },
-            containerColor = Color(0xE6161618),
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-        ) {
-            Column(Modifier.padding(bottom = 28.dp)) {
+                    // Меню сообщения: выпадает у самого сообщения
+    val messageMenu: @Composable (MessageRow) -> Unit = { msg ->
+        Column(Modifier.width(280.dp).padding(vertical = 6.dp)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                     quickEmojis.forEach { e ->
                         Box(Modifier.size(44.dp).pressScale {
@@ -632,10 +618,65 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                         menuFor = null
                     }
                 }
+        }
+    }
+
+                    LazyColumn(
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        itemsIndexed(shown, key = { _, m -> m.id ?: m.hashCode().toString() }) { index, msg ->
+                            val quoted = msg.reply_to?.let { id -> messages.firstOrNull { it.id == id } }
+                            val mine = msg.sender_id == myId
+                            // Подряд идущие сообщения одного отправителя объединяем: хвостик только у последнего
+                            val nextMsg = shown.getOrNull(index + 1)
+                            val lastInGroup = nextMsg == null || nextMsg.sender_id != msg.sender_id
+                            val menuOpen = menuFor != null && menuFor?.id == msg.id
+                            Box(Modifier.animateItem()) {
+                            MessageBubble(
+                                lastInGroup = lastInGroup,
+                                message = msg,
+                                mine = mine,
+                                accent = accent,
+                                quoted = quoted,
+                                status = if (mine) statusOf(msg, receipts, myId) else null,
+                                reactions = reactions.filter { it.message_id == msg.id },
+                                myId = myId,
+                                onLong = { menuFor = msg },
+                                onReact = { emoji ->
+                                    val id = msg.id ?: return@MessageBubble
+                                    val already = reactions.any { it.message_id == id && it.emoji == emoji && it.user_id == myId }
+                                    send {
+                                        MessageActions.toggleReaction(id, emoji, already)
+                                        reloadReactions()
+                                    }
+                                },
+                                modifier = Modifier
+                            )
+                            // Меню у сообщения, а не снизу экрана
+                            DropdownMenu(
+                                expanded = menuOpen,
+                                onDismissRequest = { menuFor = null },
+                                modifier = Modifier.background(Color(0xE6161618))
+                            ) {
+                                messageMenu(msg)
+                            }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Кружок на время удержания: круглое превью над панелью ввода
+            if (holding && mode == ComposerMode.CIRCLE) {
+                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 100.dp)) {
+                    CircleCapture(paused = paused, onFinished = onCircleFinished, onLimit = { finishRecording(keep = true) })
+                }
             }
         }
     }
 
+    // Меню сообщения по долгому нажатию
     forwardFor?.let { src ->
         ModalBottomSheet(
             onDismissRequest = { forwardFor = null },
@@ -712,13 +753,15 @@ private fun MessageBubble(
     onLong: () -> Unit,
     onReact: (String) -> Unit,
     status: MessageStatus?,
-    modifier: Modifier
+    modifier: Modifier,
+    lastInGroup: Boolean = true
 ) {
     val kind = MessageKind.fromDb(message.type)
+    val tail = if (lastInGroup) 6.dp else 20.dp
     val shape = if (Prefs.sharpBubbles) RoundedCornerShape(6.dp) else if (mine)
-        RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 6.dp)
+        RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = tail)
     else
-        RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 6.dp, bottomEnd = 20.dp)
+        RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = tail, bottomEnd = 20.dp)
     val textColor = if (mine) Color.Black else MaterialTheme.colorScheme.onSurface
 
     Row(modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {

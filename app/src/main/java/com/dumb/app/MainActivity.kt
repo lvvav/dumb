@@ -43,6 +43,10 @@ import com.dumb.app.ui.screens.ProfileSetupScreen
 import com.dumb.app.data.ProfileRepository
 import com.dumb.app.ui.screens.SettingsScreen
 import com.dumb.app.ui.theme.BloomTheme
+import com.dumb.app.ui.LocalHazeState
+import androidx.compose.runtime.CompositionLocalProvider
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.haze
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -125,6 +129,9 @@ private fun BloomRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> U
         }
     }
 
+    val hazeState = remember { HazeState() }
+    CompositionLocalProvider(LocalHazeState provides hazeState) {
+    Box(Modifier.fillMaxSize().haze(state = hazeState)) {
     AnimatedContent(
         targetState = screen,
         transitionSpec = {
@@ -160,7 +167,8 @@ private fun BloomRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> U
             is Screen.Post -> PostScreen(postId = s.id, onBack = { screen = Screen.Feed })
             Screen.NewChat -> NewChatScreen(
                 onBack = { screen = Screen.Chats },
-                onCreated = { id, title -> screen = Screen.Chat(id, title) }
+                onCreated = { id, title -> screen = Screen.Chat(id, title) },
+                onTab = { screen = tabScreen(it) }
             )
             is Screen.Chat -> ChatScreen(
                 chatId = s.id,
@@ -181,6 +189,8 @@ private fun BloomRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> U
                 onEnd = { screen = Screen.Chats }
             )
         }
+    }
+    }
     }
 }
 
