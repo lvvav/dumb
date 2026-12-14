@@ -11,6 +11,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -126,9 +128,15 @@ private fun BloomRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> U
     AnimatedContent(
         targetState = screen,
         transitionSpec = {
-            val forward = targetState.depth >= initialState.depth
-            (slideInHorizontally(tween(380)) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(380))) togetherWith
-                (slideOutHorizontally(tween(380)) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(380)))
+            if (initialState.isTab() && targetState.isTab()) {
+                // Переход между вкладками нижней панели: мягкое появление с лёгким масштабом
+                (fadeIn(tween(280)) + scaleIn(tween(280), initialScale = 0.96f)) togetherWith
+                    (fadeOut(tween(200)) + scaleOut(tween(200), targetScale = 1.03f))
+            } else {
+                val forward = targetState.depth >= initialState.depth
+                (slideInHorizontally(tween(380)) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(380))) togetherWith
+                    (slideOutHorizontally(tween(380)) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(380)))
+            }
         },
         label = "nav"
     ) { s ->
@@ -175,6 +183,10 @@ private fun BloomRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> U
         }
     }
 }
+
+// Экраны, на которые ведёт нижняя панель
+private fun Screen.isTab(): Boolean =
+    this == Screen.Chats || this == Screen.NewChat || this == Screen.Feed || this == Screen.Profile || this == Screen.Settings
 
 private fun backTarget(s: Screen): Screen = when (s) {
     is Screen.Post -> Screen.Feed

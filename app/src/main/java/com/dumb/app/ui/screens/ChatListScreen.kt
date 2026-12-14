@@ -35,6 +35,10 @@ import com.dumb.app.ui.pressScale
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.CircleShape
 import com.dumb.app.ui.theme.BloomColors
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.PushPin
@@ -52,6 +56,8 @@ fun ChatListScreen(
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var menuFor by remember { mutableStateOf<ChatItem?>(null) }
+    var plusMenu by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
     var revision by remember { mutableStateOf(0) }
 
     LaunchedEffect(Unit) {
@@ -67,11 +73,12 @@ fun ChatListScreen(
     }
     // Папки: 0 — все, 1 — личные, 2 — группы
     var folder by remember { mutableStateOf(0) }
-    val filtered = when (folder) {
+    val byFolder = when (folder) {
         1 -> sorted.filter { it.type == "direct" }
         2 -> sorted.filter { it.type != "direct" }
         else -> sorted
     }
+    val filtered = byFolder.filter { query.isBlank() || it.title.contains(query, ignoreCase = true) }
 
     // Прокрутили список вниз — нижняя панель сжимается
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -83,12 +90,34 @@ fun ChatListScreen(
         Scaffold(
             containerColor = BloomColors.Black,
             topBar = {
-                // При прокрутке шапка получает плотный фон (scroll edge)
-                Row(Modifier.fillMaxWidth().background(if (barCompact) BloomColors.Black.copy(alpha = 0.92f) else Color.Transparent).statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CrossfadeText("Чаты", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
-                    CircleButton(Icons.Filled.Star, "Лента", onOpenFeed)
-                    Spacer(Modifier.width(8.dp))
-                    CircleButton(Icons.Filled.Settings, "Настройки", onOpenSettings)
+                // Верхняя зона: логотип и «+» слева/справа, под ней закреплённый поиск. Фон появляется при прокрутке
+                Column(Modifier.fillMaxWidth().background(if (barCompact) BloomColors.Black.copy(alpha = 0.92f) else Color.Transparent).statusBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CrossfadeText("Bloom", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
+                        Box {
+                            CircleButton(Icons.Filled.Add, "Меню", { plusMenu = true })
+                            DropdownMenu(expanded = plusMenu, onDismissRequest = { plusMenu = false }) {
+                                DropdownMenuItem(text = { Text("Новый чат") }, onClick = { plusMenu = false; onNewChat() })
+                                DropdownMenuItem(text = { Text("Создать группу") }, onClick = { plusMenu = false; onNewChat() })
+                                DropdownMenuItem(text = { Text("Лента") }, onClick = { plusMenu = false; onOpenFeed() })
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    GlassSurface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
+                        BasicTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onBackground),
+                            cursorBrush = SolidColor(Color.White),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                            decorationBox = { inner ->
+                                if (query.isEmpty()) Text("Поиск", color = BloomColors.TextDim)
+                                inner()
+                            }
+                        )
+                    }
                 }
             },
             // Плавающая панель и круглая кнопка создания чата рядом с ней
@@ -111,20 +140,43 @@ fun ChatListScreen(
                 chats.isEmpty() -> Text("Чатов пока нет. Нажми + и добавь друга по никнейму.", color = BloomColors.TextDim, modifier = Modifier.padding(padding).padding(20.dp))
                 // Список прокручивается под плавающей панелью (edge-to-edge)
                 else -> Column(Modifier.padding(top = padding.calculateTopPadding())) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("Все", "Личные", "Группы").forEachIndexed { i, name ->
+                    androidx.compose.foundation.lazy.LazyRow(
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        androidx.compose.foundation.lazy.itemsIndexed(listOf("Все", "Личные", "Группы")) { i, name ->
                             FolderPill(name, active = folder == i) { folder = i }
                         }
                     }
                 LazyColumn(Modifier.weight(1f), state = listState, contentPadding = PaddingValues(bottom = 120.dp)) {
                     items(filtered, key = { it.id }) { chat ->
-                        ChatRow(
-                            chat,
-                            compact = Prefs.compactList,
-                            modifier = Modifier.animateItem(),
-                            onClick = { onOpenChat(chat.id, chat.title) },
-                            onLong = { menuFor = chat }
-                        )
+                        val pinned = ChatPrefs.isPinned(chat.id)
+                        val muted = ChatPrefs.isMuted(chat.id)
+                        Box(Modifier.animateItem()) {
+                            ChatRow(
+                                chat,
+                                compact = Prefs.compactList,
+                                modifier = Modifier,
+                                onClick = { onOpenChat(chat.id, chat.title) },
+                                onLong = { menuFor = chat }
+                            )
+                            // Меню открывается прямо у чата, а не снизу экрана
+                            DropdownMenu(
+                                expanded = menuFor?.id == chat.id,
+                                onDismissRequest = { menuFor = null }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(if (pinned) "Открепить" else "Закрепить") },
+                                    leadingIcon = { Icon(Icons.Filled.PushPin, contentDescription = null) },
+                                    onClick = { ChatPrefs.setPinned(chat.id, !pinned); revision++; menuFor = null }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(if (muted) "Включить уведомления" else "Выключить уведомления") },
+                                    leadingIcon = { Icon(if (muted) Icons.Filled.Notifications else Icons.Filled.NotificationsOff, contentDescription = null) },
+                                    onClick = { ChatPrefs.setMuted(chat.id, !muted); revision++; menuFor = null }
+                                )
+                            }
+                        }
                     }
                 }
                 }
@@ -132,28 +184,6 @@ fun ChatListScreen(
         }
     }
 
-    menuFor?.let { chat ->
-        ModalBottomSheet(
-            onDismissRequest = { menuFor = null },
-            containerColor = Color(0xE6161618),
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-        ) {
-            Column(Modifier.padding(bottom = 28.dp)) {
-                val pinned = ChatPrefs.isPinned(chat.id)
-                val muted = ChatPrefs.isMuted(chat.id)
-                MenuAction(Icons.Filled.PushPin, if (pinned) "Открепить" else "Закрепить") {
-                    ChatPrefs.setPinned(chat.id, !pinned)
-                    revision++
-                    menuFor = null
-                }
-                MenuAction(if (muted) Icons.Filled.Notifications else Icons.Filled.NotificationsOff, if (muted) "Включить уведомления" else "Выключить уведомления") {
-                    ChatPrefs.setMuted(chat.id, !muted)
-                    revision++
-                    menuFor = null
-                }
-            }
-        }
-    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
