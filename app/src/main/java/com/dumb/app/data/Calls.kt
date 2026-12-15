@@ -42,4 +42,22 @@ object CallRepository {
             Supa.client.realtime.removeChannel(channel)
         }
     }
+
+    // Входящие звонки в реальном времени, пока приложение открыто
+    suspend fun listenIncoming(onCall: (CallRow) -> Unit) {
+        val me = AuthRepository.userId()
+        val channel = Supa.client.channel("incoming-calls-${me ?: "anon"}")
+        val inserts = channel.postgresChangeFlow<PostgresAction.Insert>(schema = "public") {
+            table = "calls"
+        }
+        channel.subscribe()
+        try {
+            inserts.collect { action ->
+                val call = action.decodeRecord<CallRow>()
+                if (call.caller_id != me && call.status == "ringing") onCall(call)
+            }
+        } finally {
+            Supa.client.realtime.removeChannel(channel)
+        }
+    }
 }

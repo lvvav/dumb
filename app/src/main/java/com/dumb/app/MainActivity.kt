@@ -28,6 +28,7 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.handleDeeplinks
 import io.github.jan.supabase.auth.status.SessionStatus
 import com.dumb.app.data.AuthRepository
+import com.dumb.app.data.CallRepository
 import com.dumb.app.data.PushRegistrar
 import com.dumb.app.data.Supa
 import com.dumb.app.ui.screens.AuthScreen
@@ -47,6 +48,7 @@ import com.dumb.app.ui.LocalHazeState
 import androidx.compose.runtime.CompositionLocalProvider
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -112,10 +114,21 @@ private fun BloomRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> U
 
     // Экран зависит от входа: вошёл — список чатов, вышел — экран входа.
     LaunchedEffect(Unit) {
+        var incomingJob: Job? = null
         Supa.client.auth.sessionStatus.collect { status ->
             when (status) {
                 is SessionStatus.Authenticated -> {
                     PushRegistrar.registerCurrent()
+                    // Слушаем входящие звонки, пока приложение открыто
+                    incomingJob?.cancel()
+                    incomingJob = scope.launch {
+                        runCatching {
+                            CallRepository.listenIncoming { call ->
+                                val id = call.id ?: return@listenIncoming
+                                if (screen !is Screen.Call) screen = Screen.Call(id, call.chat_id, incoming = true)
+                            }
+                        }
+                    }
                     if (screen is Screen.Login || screen is Screen.Splash) {
                         // Сразу открываем список чатов, а профиль проверяем в фоне
                         screen = Screen.Chats
