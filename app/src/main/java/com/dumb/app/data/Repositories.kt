@@ -51,15 +51,60 @@ object ChatRepository {
         val members = Supa.client.from("chat_members").select { filter { isIn("chat_id", ids) } }
             .decodeList<MemberRow>()
         val profiles = ProfileRepository.byIds(members.map { it.user_id }.distinct())
+
+        // Недавние сообщения: превью + локальный счётчик непрочитанных
+        val recent = runCatching {
+            Supa.client.from("messages").select {
+                filter { isIn("chat_id", ids) }
+                order("created_at", Order.DESCENDING)
+                limit(maxOf(ids.size * 8, 40))
+            }.decodeList<MessageRow>()
+        }.getOrDefault(emptyList())
+
+        val byChat = recent.filter { !it.deleted }.groupBy { it.chat_id }
+        val me = myId()
+
         return chats.map { chat ->
-            val other = members.firstOrNull { it.chat_id == chat.id && it.user_id != myId() }
+            val other = members.firstOrNull { it.chat_id == chat.id && it.user_id != me }
+            val profile = other?.user_id?.let { profiles[it] }
             val title = if (chat.type == "direct") {
-                profiles[other?.user_id]?.display_name ?: "Чат"
+                profile?.display_name ?: "Чат"
             } else {
                 chat.title ?: "Группа"
             }
-            ChatItem(chat.id, chat.type, title)
-        }.sortedBy { it.title }
+            val list = byChat[chat.id].orEmpty()
+            val last = list.firstOrNull()
+            val preview = when {
+                last == null -> null
+                last.type == "voice" -> "Голосовое"
+                last.type == "image" -> "Фото"
+                last.type == "video" || last.type == "video_circle" -> "Видео"
+                last.type == "file" -> "Файл"
+                else -> last.body?.take(80)
+            }
+            val openedAt = ChatPrefs.lastOpened(chat.id)
+            val unread = list.count { msg ->
+                msg.sender_id != me && messageTimeMs(msg.created_at) > openedAt
+            }
+            ChatItem(
+                id = chat.id,
+                type = chat.type,
+                title = title,
+                lastMessage = preview,
+                lastAt = last?.created_at,
+                unread = unread,
+                avatarUrl = profile?.avatar_url
+            )
+        }.sortedByDescending { it.lastAt ?: "" }
+    }
+
+    private fun messageTimeMs(iso: String?): Long {
+        if (iso.isNullOrBlank()) return 0L
+        return try {
+            java.time.Instant.parse(iso).toEpochMilli()
+        } catch (_: Exception) {
+            0L
+        }
     }
 
     // Создание чата делает серверная функция create_chat (см. SQL), чтобы обойти ограничения доступа.

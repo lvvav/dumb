@@ -74,16 +74,24 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Важно для singleTop: иначе deep link может «потеряться»
+        setIntent(intent)
         handleAuthLink(intent)
         readCallIntent(intent)
     }
 
-    // Возврат из браузера после входа через Google: передаём ссылку в Supabase и сообщаем результат.
+    // Возврат из браузера после входа через Google: передаём ссылку в Supabase.
     private fun handleAuthLink(i: Intent) {
         val data = i.data ?: return
         if (data.scheme != "bloom") return
-        // Ошибки входа молча пропускаем: экран входа остаётся, пользователь может повторить
         runCatching { Supa.client.handleDeeplinks(i) }
+            .onFailure { e ->
+                android.widget.Toast.makeText(
+                    this,
+                    "Ошибка входа: ${e.message ?: "неизвестно"}",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            }
     }
 
     private fun readCallIntent(i: Intent) {

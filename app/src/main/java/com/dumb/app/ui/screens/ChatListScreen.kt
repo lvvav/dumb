@@ -2,6 +2,7 @@ package com.dumb.app.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,6 +15,8 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +49,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.PushPin
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -58,6 +62,7 @@ fun ChatListScreen(
 ) {
     var chats by remember { mutableStateOf<List<ChatItem>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
+    var refreshing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var menuFor by remember { mutableStateOf<ChatItem?>(null) }
     var plusMenu by remember { mutableStateOf(false) }
@@ -65,17 +70,28 @@ fun ChatListScreen(
     var menuTouch by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     val density = androidx.compose.ui.platform.LocalDensity.current
     var revision by remember { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
 
-    LaunchedEffect(Unit) {
+    suspend fun reloadChats(showSpinner: Boolean = false) {
+        if (showSpinner) refreshing = true
         runCatching { ChatRepository.chatItems() }
-            .onSuccess { chats = it }
+            .onSuccess {
+                chats = it
+                error = null
+            }
             .onFailure { error = it.message }
         loading = false
+        refreshing = false
     }
 
-    // Закреплённые — сверху, остальные — по алфавиту
+    LaunchedEffect(Unit) { reloadChats() }
+
+    // Закреплённые сверху, остальные — по времени последнего сообщения
     val sorted = remember(chats, revision) {
-        chats.sortedWith(compareByDescending<ChatItem> { ChatPrefs.isPinned(it.id) }.thenBy { it.title })
+        chats.sortedWith(
+            compareByDescending<ChatItem> { ChatPrefs.isPinned(it.id) }
+                .thenByDescending { it.lastAt ?: "" }
+        )
     }
     // Папки: 0 — все, 1 — личные, 2 — группы
     var folder by remember { mutableStateOf(0) }
@@ -154,7 +170,14 @@ fun ChatListScreen(
                             FolderPill(listOf("Все", "Личные", "Группы")[i], active = folder == i) { folder = i }
                         }
                     }
-                LazyColumn(Modifier.weight(1f), state = listState, contentPadding = PaddingValues(bottom = 120.dp)) {
+                val pullState = rememberPullToRefreshState()
+                PullToRefreshBox(
+                    isRefreshing = refreshing,
+                    onRefresh = { scope.launch { reloadChats(showSpinner = true) } },
+                    state = pullState,
+                    modifier = Modifier.weight(1f)
+                ) {
+                LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 120.dp)) {
                     items(filtered, key = { it.id }) { chat ->
                         val pinned = ChatPrefs.isPinned(chat.id)
                         val muted = ChatPrefs.isMuted(chat.id)
@@ -191,7 +214,8 @@ fun ChatListScreen(
                         }
                     }
                 }
-                }
+                } // PullToRefreshBox
+                } // Column
             }
         }
     }
@@ -201,31 +225,100 @@ fun ChatListScreen(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ChatRow(chat: ChatItem, compact: Boolean, modifier: Modifier, onClick: () -> Unit, onLong: () -> Unit) {
+    val avatarSize = if (compact) 50.dp else 58.dp
     Row(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(Color(0x14FFFFFF))
             .combinedClickable(onClick = onClick, onLongClick = onLong)
-            .padding(horizontal = 14.dp, vertical = if (compact) 6.dp else 12.dp),
+            .padding(horizontal = 16.dp, vertical = if (compact) 9.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.size(if (compact) 44.dp else 54.dp).clip(CircleShape).background(BloomColors.SurfaceHigh),
+            Modifier
+                .size(avatarSize)
+                .clip(CircleShape)
+                .background(BloomColors.SurfaceHigh)
+                .border(1.dp, Color(0x22FFFFFF), CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Text(chat.title.take(1), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
+            Text(
+                chat.title.take(1).uppercase(),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground
+            )
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(chat.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
-            if (!compact) {
-                Text(if (chat.type == "group") "Группа" else "Личный чат", style = MaterialTheme.typography.bodyMedium, color = BloomColors.TextDim)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    chat.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (ChatPrefs.isPinned(chat.id)) {
+                    Spacer(Modifier.width(6.dp))
+                    Icon(Icons.Rounded.PushPin, contentDescription = null, tint = BloomColors.TextDim, modifier = Modifier.size(13.dp))
+                }
+                if (ChatPrefs.isMuted(chat.id)) {
+                    Spacer(Modifier.width(4.dp))
+                    Icon(Icons.Rounded.NotificationsOff, contentDescription = null, tint = BloomColors.TextDim, modifier = Modifier.size(13.dp))
+                }
+            }
+            Spacer(Modifier.height(3.dp))
+            Text(
+                chat.lastMessage ?: if (chat.type == "group") "Группа" else "Нет сообщений",
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (chat.unread > 0) Color(0xFFDEDEE0) else BloomColors.TextDim,
+                maxLines = 1
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(horizontalAlignment = Alignment.End) {
+            val time = formatChatTime(chat.lastAt)
+            if (time != null) {
+                Text(
+                    time,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (chat.unread > 0) Color.White else BloomColors.TextDim
+                )
+            }
+            if (chat.unread > 0) {
+                Spacer(Modifier.height(6.dp))
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(Color.White)
+                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        if (chat.unread > 99) "99+" else chat.unread.toString(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.Black
+                    )
+                }
             }
         }
-        if (ChatPrefs.isPinned(chat.id)) Icon(Icons.Rounded.PushPin, contentDescription = "Закреплён", tint = BloomColors.TextDim)
-        if (ChatPrefs.isMuted(chat.id)) Icon(Icons.Rounded.NotificationsOff, contentDescription = "Без уведомлений", tint = BloomColors.TextDim)
+    }
+}
+
+/** Короткое время для списка чатов: сегодня — часы, иначе день.месяц */
+private fun formatChatTime(iso: String?): String? {
+    if (iso.isNullOrBlank()) return null
+    return try {
+        val instant = java.time.Instant.parse(iso)
+        val zoned = instant.atZone(java.time.ZoneId.systemDefault())
+        val today = java.time.LocalDate.now()
+        when {
+            zoned.toLocalDate() == today ->
+                zoned.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+            zoned.toLocalDate() == today.minusDays(1) -> "Вчера"
+            else -> zoned.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM"))
+        }
+    } catch (_: Exception) {
+        null
     }
 }
 

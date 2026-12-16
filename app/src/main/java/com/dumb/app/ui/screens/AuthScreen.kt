@@ -10,6 +10,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,7 +26,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dumb.app.data.AuthRepository
-import com.dumb.app.ui.CrossfadeText
 import com.dumb.app.ui.pressScale
 import com.dumb.app.ui.theme.BloomColors
 import kotlinx.coroutines.launch
@@ -54,45 +55,68 @@ fun AuthScreen(onLoggedIn: () -> Unit) {
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 48.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        // Верхняя часть: логотип-волна и название занимают свободное место
+    Box(Modifier.fillMaxSize().background(BloomColors.Black)) {
         Column(
-            Modifier.weight(1f),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            WaveLogo(Modifier.size(132.dp))
-            Spacer(Modifier.height(28.dp))
-            Text(
-                "Bloom",
-                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Spacer(Modifier.height(10.dp))
-            Text(
-                "Общайся голосом, видео и словами.\nБез лишнего шума.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = BloomColors.TextDim,
-                textAlign = TextAlign.Center
-            )
-        }
+            Column(
+                Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                WaveLogo(Modifier.size(120.dp))
+                Spacer(Modifier.height(24.dp))
+                Text(
+                    "Bloom",
+                    style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "Общайся голосом, видео и словами.\nБез лишнего шума.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = BloomColors.TextDim,
+                    textAlign = TextAlign.Center
+                )
+            }
 
-        // Нижняя часть: вход
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .pressScale { run { AuthRepository.signInWithGoogle() } }
-                .clip(RoundedCornerShape(28.dp))
-                .background(BloomColors.SurfaceHigh),
-            contentAlignment = Alignment.Center
-        ) {
-            Text("Войти через Google", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
+            // Плавающая стеклянная панель входа
+            com.dumb.app.ui.LiquidBar(
+                Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(32.dp)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(54.dp)
+                            .pressScale { run { AuthRepository.signInWithGoogle() } }
+                            .clip(RoundedCornerShape(btnRadius))
+                            .background(Color.White),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            if (busy) "Входим…" else "Войти через Google",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color.Black
+                        )
+                    }
+                    if (error != null) {
+                        Spacer(Modifier.height(12.dp))
+                        Text(error!!, color = Color(0xFFE5484D), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
         }
-
     }
 }
 

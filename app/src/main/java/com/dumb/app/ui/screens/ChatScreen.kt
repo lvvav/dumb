@@ -28,6 +28,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -223,6 +226,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
     }
 
     LaunchedEffect(chatId) {
+        ChatPrefs.markOpened(chatId) // сбрасываем локальные непрочитанные
         runCatching { MessageRepository.fetch(chatId) }
             .onSuccess {
                 val hidden = runCatching { MessageActions.hiddenIds() }.getOrDefault(emptySet())
@@ -351,24 +355,33 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
             Scaffold(
                 containerColor = if (background != null) Color.Transparent else BloomColors.Black,
                 topBar = {
-                    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // Плавающая шапка: стекло + отступы, как floating island
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         CircleButton(Icons.AutoMirrored.Filled.ArrowBack, "Назад", onBack)
+                        Spacer(Modifier.width(8.dp))
                         if (searchOn) {
-                            BasicTextField(
-                                value = query,
-                                onValueChange = { query = it },
-                                singleLine = true,
-                                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onBackground),
-                                cursorBrush = SolidColor(MaterialTheme.colorScheme.onBackground),
-                                modifier = Modifier.weight(1f).padding(start = 12.dp),
-                                decorationBox = { inner ->
-                                    if (query.isEmpty()) Text("Поиск в чате", color = BloomColors.TextDim)
-                                    inner()
-                                }
-                            )
+                            GlassSurface(Modifier.weight(1f), shape = RoundedCornerShape(22.dp)) {
+                                BasicTextField(
+                                    value = query,
+                                    onValueChange = { query = it },
+                                    singleLine = true,
+                                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onBackground),
+                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.onBackground),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                    decorationBox = { inner ->
+                                        if (query.isEmpty()) Text("Поиск в чате", color = BloomColors.TextDim)
+                                        inner()
+                                    }
+                                )
+                            }
                         } else {
-                            // Заголовок в стеклянной капсуле: имя собеседника и статус
-                            GlassSurface(Modifier.weight(1f).padding(start = 12.dp), shape = RoundedCornerShape(22.dp)) {
+                            GlassSurface(Modifier.weight(1f), shape = RoundedCornerShape(22.dp)) {
                                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                                     CrossfadeText(
                                         title,
@@ -383,7 +396,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                 }
                             }
                         }
-                        // Справа: звонок и меню «⋮» (поиск теперь в меню)
+                        Spacer(Modifier.width(6.dp))
                         Box {
                             CircleButton(Icons.Rounded.MoreVert, "Меню чата") { chatMenu = true }
                             DropdownMenu(expanded = chatMenu, onDismissRequest = { chatMenu = false }) {
@@ -398,6 +411,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                 )
                             }
                         }
+                        Spacer(Modifier.width(4.dp))
                         CircleButton(Icons.Rounded.Call, "Звонок") {
                             scope.launch {
                                 runCatching { com.dumb.app.data.CallRepository.start(chatId) }
@@ -434,10 +448,15 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                 )
                             }
                         }
-                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             RotatingIconButton(Icons.Rounded.Add, "Вложения", rotated = showAttach) { showAttach = !showAttach }
-                            Spacer(Modifier.width(8.dp))
-                            // Эмодзи: быстрый набор прямо над полем ввода
+                            Spacer(Modifier.width(6.dp))
                             Box {
                                 CircleButton(Icons.Rounded.EmojiEmotions, "Эмодзи") { emojiMenu = true }
                                 DropdownMenu(expanded = emojiMenu, onDismissRequest = { emojiMenu = false }) {
@@ -453,14 +472,25 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                     }
                                 }
                             }
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(6.dp))
+                            // Плавающее «жидкое» поле ввода
                             Box(
                                 Modifier
                                     .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .clip(RoundedCornerShape(24.dp))
-                                    .background(Color(0x6B161618))
-                                    .border(0.5.dp, Color(0x59FFFFFF), RoundedCornerShape(24.dp))
+                                    .heightIn(min = 50.dp)
+                                    .shadow(10.dp, RoundedCornerShape(26.dp), clip = false)
+                                    .clip(RoundedCornerShape(26.dp))
+                                    .background(Color(0x66141418))
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(Color(0x40FFFFFF), Color(0x10FFFFFF), Color(0x08FFFFFF))
+                                        )
+                                    )
+                                    .border(
+                                        0.8.dp,
+                                        Brush.verticalGradient(listOf(Color(0x80FFFFFF), Color(0x20FFFFFF))),
+                                        RoundedCornerShape(26.dp)
+                                    )
                                     .padding(horizontal = 16.dp, vertical = 12.dp),
                                 contentAlignment = Alignment.CenterStart
                             ) {
@@ -790,8 +820,28 @@ private fun MessageBubble(
                 ) {
                     Column {
                         quoted?.let {
-                            Box(Modifier.padding(bottom = 6.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.15f)).padding(8.dp)) {
-                                Text(previewOf(it), style = MaterialTheme.typography.bodyMedium, color = textColor, maxLines = 2)
+                            Row(
+                                Modifier
+                                    .padding(bottom = 6.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color.Black.copy(alpha = if (mine) 0.12f else 0.22f))
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    Modifier
+                                        .width(3.dp)
+                                        .height(28.dp)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(if (mine) Color.Black.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.5f))
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    previewOf(it),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = textColor.copy(alpha = 0.85f),
+                                    maxLines = 2
+                                )
                             }
                         }
                         when {

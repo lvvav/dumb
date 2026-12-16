@@ -20,4 +20,10 @@ object ChatPrefs {
 
     fun draft(id: String): String = sp.getString("draft_$id", "") ?: ""
     fun setDraft(id: String, text: String) { sp.edit().putString("draft_$id", text).apply() }
+
+    /** Время последнего открытия чата (epoch millis) — для локального счётчика непрочитанных */
+    fun lastOpened(id: String): Long = sp.getLong("opened_$id", 0L)
+    fun markOpened(id: String) {
+        sp.edit().putLong("opened_$id", System.currentTimeMillis()).apply()
+    }
 }

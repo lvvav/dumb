@@ -32,8 +32,16 @@ data class MessageRow(
     val forwarded: Boolean = false
 )
 
-// Строка для списка чатов в интерфейсе: название уже вычислено.
-data class ChatItem(val id: String, val type: String, val title: String)
+// Строка для списка чатов: название + превью последнего сообщения.
+data class ChatItem(
+    val id: String,
+    val type: String,
+    val title: String,
+    val lastMessage: String? = null,
+    val lastAt: String? = null,
+    val unread: Int = 0,
+    val avatarUrl: String? = null
+)
 
 enum class MessageKind {
     TEXT, VOICE, VIDEO_CIRCLE, IMAGE, VIDEO, FILE;

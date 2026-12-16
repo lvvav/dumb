@@ -6,18 +6,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Color.Companion.White
 
-// Строго монохромная тёмная тема (OLED): чёрный фон, графитовые поверхности, белый акцент, без цветных пятен.
+// Тёмная iOS-like OLED-тема: материалы, стекло, мягкие поверхности.
 object BloomColors {
     val Black = Color(0xFF000000)
-    val Graphite = Color(0xFF0A0A0A)
-    val Surface = Color(0xFF0A0A0A)
-    val SurfaceHigh = Color(0xFF1C1C1E)
-    val Outline = Color(0xFF1C1C1E)
+    val Graphite = Color(0xFF0C0C0E)
+    val Surface = Color(0xFF0C0C0E)
+    val SurfaceHigh = Color(0xFF1C1C1F)
+    val Outline = Color(0xFF2C2C30)
     val TextDim = Color(0xFF8E8E93)
-    val Bubble = Color(0xFF18181A)
+    val Bubble = Color(0xFF1C1C1F)
     val Mine = White
     val MineText = Color.Black
     val Accent = White
+    val Glass = Color(0x55121216)
+    val Separ = Color(0x22FFFFFF)
 }
 
 private val BloomDark = darkColorScheme(

@@ -79,14 +79,16 @@ fun CircleButton(
     }
 }
 
-// Появление экрана: плавно из прозрачности и снизу.
+// Появление экрана: fade + лёгкий подъём + soft scale (iOS-like).
 @Composable
 fun EnterAnimation(content: @Composable () -> Unit) {
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(450)) + slideInVertically(tween(450, easing = FastOutSlowInEasing)) { it / 10 }
+        enter = fadeIn(tween(380)) +
+            slideInVertically(tween(420, easing = FastOutSlowInEasing)) { it / 14 } +
+            scaleIn(tween(420, easing = FastOutSlowInEasing), initialScale = 0.98f)
     ) { content() }
 }
 
