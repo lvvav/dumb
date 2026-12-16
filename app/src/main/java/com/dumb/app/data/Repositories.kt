@@ -57,7 +57,7 @@ object ChatRepository {
             Supa.client.from("messages").select {
                 filter { isIn("chat_id", ids) }
                 order("created_at", Order.DESCENDING)
-                limit(maxOf(ids.size * 8, 40))
+                limit(maxOf(ids.size * 8, 40).toLong())
             }.decodeList<MessageRow>()
         }.getOrDefault(emptyList())
 
