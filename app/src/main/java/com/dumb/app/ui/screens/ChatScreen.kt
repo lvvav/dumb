@@ -122,6 +122,7 @@ private val quickEmojis = listOf("👍", "❤️", "😂", "😮", "😢", "🔥
 fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
     val clipboard = LocalClipboardManager.current
     val myId = AuthRepository.userId()
 
@@ -953,7 +954,6 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
         }
     }
 
-                    val listState = rememberLazyListState()
                     val showJumpDown by remember {
                         derivedStateOf {
                             val info = listState.layoutInfo
