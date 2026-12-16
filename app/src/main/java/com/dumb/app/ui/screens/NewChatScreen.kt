@@ -50,6 +50,25 @@ fun NewChatScreen(onBack: () -> Unit, onCreated: (String, String) -> Unit, onTab
             ) {
                 Spacer(Modifier.height(12.dp))
                 Text("Контакты", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground)
+                Spacer(Modifier.height(12.dp))
+
+                // Поиск / никнейм сверху
+                GlassSurface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
+                    OutlinedTextField(
+                        value = usernames,
+                        onValueChange = { usernames = it },
+                        singleLine = true,
+                        placeholder = { Text("Поиск по никнейму") },
+                        leadingIcon = { Icon(Icons.Rounded.Person, contentDescription = null) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color.Transparent,
+                            unfocusedBorderColor = Color.Transparent,
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent
+                        )
+                    )
+                }
                 Spacer(Modifier.height(16.dp))
 
                 // Переключатель «Личный / Группа» в стеклянной капсуле

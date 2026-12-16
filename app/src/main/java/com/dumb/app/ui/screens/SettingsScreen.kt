@@ -361,18 +361,26 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit, onTab: (AppTab) -> 
 internal fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column {
         Text(title.uppercase(), style = MaterialTheme.typography.labelSmall, color = BloomColors.TextDim, modifier = Modifier.padding(start = 16.dp, bottom = 6.dp))
-        GlassSurface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+        GlassSurface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
             Column { content() }
         }
     }
 }
 
-private val TilePalette = listOf(
-    Color(0xFF3B82F6), Color(0xFF22C55E), Color(0xFFF59E0B), Color(0xFFEF4444),
-    Color(0xFF8B5CF6), Color(0xFF06B6D4), Color(0xFFEC4899), Color(0xFF64748B)
-)
-
-private fun tileColor(title: String): Color = TilePalette[(title.hashCode() and 0x7fffffff) % TilePalette.size]
+// Цвета плиток как в Telegram / AyuGram
+private fun tileColor(title: String): Color = when {
+    title.contains("уведом", true) || title.contains("мелод", true) -> Color(0xFFFF3B30)
+    title.contains("приват", true) || title.contains("конфиден", true) || title.contains("блок", true) || title.contains("прочтен", true) -> Color(0xFF34C759)
+    title.contains("аккаунт", true) || title.contains("выйти", true) || title.contains("имя", true) -> Color(0xFF007AFF)
+    title.contains("чат", true) || title.contains("enter", true) || title.contains("круж", true) -> Color(0xFFFF9500)
+    title.contains("данн", true) || title.contains("кэш", true) || title.contains("памят", true) || title.contains("автозагруз", true) || title.contains("трафик", true) -> Color(0xFF5856D6)
+    title.contains("язык", true) -> Color(0xFFAF52DE)
+    title.contains("фон", true) || title.contains("оформ", true) || title.contains("анимац", true) || title.contains("пузыр", true) || title.contains("компакт", true) -> Color(0xFF5AC8FA)
+    title.contains("удалить", true) -> Color(0xFFFF3B30)
+    title.contains("вибрац", true) -> Color(0xFFFF2D55)
+    title.contains("в сети", true) || title.contains("вход", true) -> Color(0xFF30B0C7)
+    else -> Color(0xFF8E8E93)
+}
 
 @Composable
 private fun IconTile(icon: ImageVector, color: Color) {
@@ -397,7 +405,7 @@ private fun SwitchRow(icon: ImageVector, title: String, checked: Boolean, onChan
             onCheckedChange = onChange,
             colors = SwitchDefaults.colors(
                 checkedTrackColor = MaterialTheme.colorScheme.primary,
-                checkedThumbColor = Color.Black,
+                checkedThumbColor = Color.White,
                 uncheckedTrackColor = BloomColors.SurfaceHigh,
                 uncheckedBorderColor = BloomColors.Outline
             )
@@ -465,7 +473,7 @@ private fun SegmentRow(options: List<String>, selected: Int, onSelect: (Int) -> 
                     .padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(label, color = if (i == selected) Color.Black else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+                Text(label, color = if (i == selected) Color.White else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

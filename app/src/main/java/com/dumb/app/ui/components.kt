@@ -65,15 +65,16 @@ fun CircleButton(
 ) {
     // Стеклянная круглая кнопка в шапках; filled — белая акцентная
     GlassSurface(
-        Modifier.size(44.dp).pressScale(onClick),
+        Modifier.size(40.dp).pressScale(onClick),
         shape = CircleShape,
-        tint = if (filled) MaterialTheme.colorScheme.primary else null
+        tint = if (filled) BloomColors.Accent else BloomColors.Surface
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(
                 icon,
                 contentDescription = description,
-                tint = if (filled) Color.Black else MaterialTheme.colorScheme.onBackground
+                tint = if (filled) Color.White else MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.size(22.dp)
             )
         }
     }
@@ -120,7 +121,7 @@ fun RotatingIconButton(icon: ImageVector, description: String, rotated: Boolean,
             .size(44.dp)
             .pressScale(onClick)
             .clip(CircleShape)
-            .background(BloomColors.SurfaceHigh),
+            .background(BloomColors.Surface),
         contentAlignment = Alignment.Center
     ) {
         Icon(

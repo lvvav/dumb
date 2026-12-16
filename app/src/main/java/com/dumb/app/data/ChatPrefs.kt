@@ -18,12 +18,24 @@ object ChatPrefs {
     fun isMuted(id: String): Boolean = sp.getStringSet("muted", emptySet())?.contains(id) == true
     fun setMuted(id: String, on: Boolean) = set("muted", id, on)
 
-    fun draft(id: String): String = sp.getString("draft_$id", "") ?: ""
-    fun setDraft(id: String, text: String) { sp.edit().putString("draft_$id", text).apply() }
+    fun isArchived(id: String): Boolean = sp.getStringSet("archived", emptySet())?.contains(id) == true
+    fun setArchived(id: String, on: Boolean) = set("archived", id, on)
 
-    /** Время последнего открытия чата (epoch millis) — для локального счётчика непрочитанных */
+    fun isMarkedUnread(id: String): Boolean = sp.getStringSet("unread_mark", emptySet())?.contains(id) == true
+    fun setMarkedUnread(id: String, on: Boolean) = set("unread_mark", id, on)
+
+    fun isStarredMsg(id: String): Boolean = sp.getStringSet("starred_msg", emptySet())?.contains(id) == true
+    fun setStarredMsg(id: String, on: Boolean) = set("starred_msg", id, on)
+
+    fun draft(id: String): String = sp.getString("draft_$id", "") ?: ""
+    fun setDraft(id: String, text: String) {
+        if (text.isBlank()) sp.edit().remove("draft_$id").apply()
+        else sp.edit().putString("draft_$id", text).apply()
+    }
+
     fun lastOpened(id: String): Long = sp.getLong("opened_$id", 0L)
     fun markOpened(id: String) {
         sp.edit().putLong("opened_$id", System.currentTimeMillis()).apply()
+        setMarkedUnread(id, false)
     }
 }

@@ -14,74 +14,60 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.dumb.app.ui.theme.BloomColors
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeChild
 
 val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }
 
-/**
- * Liquid Glass в духе iOS: мягкая тень, specular-блик, полупрозрачная подложка.
- * Если доступен HazeState — подключаем blur через hazeChild.
- */
 @Composable
 fun GlassSurface(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(28.dp),
+    shape: Shape = RoundedCornerShape(16.dp),
     tint: Color? = null,
-    elevation: Dp = 16.dp,
+    elevation: Dp = 0.dp,
     content: @Composable () -> Unit
 ) {
-    val haze = LocalHazeState.current
-
-    val body = Modifier
-        .shadow(
-            elevation = elevation,
-            shape = shape,
-            clip = false,
-            ambientColor = Color.Black.copy(alpha = 0.5f),
-            spotColor = Color.Black.copy(alpha = 0.4f)
-        )
-        .clip(shape)
-        .then(
-            if (haze != null) Modifier.hazeChild(state = haze)
-            else Modifier
-        )
-        .background(Color(0x55121216))
-        .background(
-            Brush.verticalGradient(
-                listOf(
-                    Color(0x55FFFFFF),
-                    Color(0x18FFFFFF),
-                    Color(0x0AFFFFFF)
-                )
+    Box(
+        modifier
+            .then(
+                if (elevation > 0.dp) Modifier.shadow(
+                    elevation = elevation,
+                    shape = shape,
+                    clip = false,
+                    ambientColor = Color.Black.copy(alpha = 0.35f),
+                    spotColor = Color.Black.copy(alpha = 0.25f)
+                ) else Modifier
             )
-        )
-        .then(if (tint != null) Modifier.background(tint) else Modifier)
-        .border(
-            width = 0.8.dp,
-            brush = Brush.verticalGradient(
-                listOf(
-                    Color(0xA6FFFFFF),
-                    Color(0x33FFFFFF),
-                    Color(0x14FFFFFF)
-                )
-            ),
-            shape = shape
-        )
-
-    Box(modifier.then(body)) { content() }
+            .clip(shape)
+            .background(tint ?: BloomColors.Surface)
+            .border(0.5.dp, Color.White.copy(alpha = 0.08f), shape)
+    ) { content() }
 }
 
 @Composable
 fun LiquidBar(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(34.dp),
+    shape: Shape = RoundedCornerShape(999.dp),
     content: @Composable () -> Unit
 ) {
-    GlassSurface(
-        modifier = modifier,
-        shape = shape,
-        elevation = 22.dp,
-        content = content
-    )
+    Box(
+        modifier
+            .shadow(12.dp, shape, clip = false, ambientColor = Color.Black.copy(0.4f), spotColor = Color.Black.copy(0.3f))
+            .clip(shape)
+            .background(Color(0xE61C1C1E))
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color.White.copy(0.12f), Color.White.copy(0.04f), Color.Transparent)
+                )
+            )
+            .border(0.5.dp, Color.White.copy(0.14f), shape)
+    ) { content() }
+}
+
+@Composable
+fun GroupedCard(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    GlassSurface(modifier = modifier, shape = RoundedCornerShape(12.dp), content = content)
 }

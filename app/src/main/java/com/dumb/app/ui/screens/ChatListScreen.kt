@@ -12,6 +12,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.*
@@ -96,11 +98,19 @@ fun ChatListScreen(
     // Папки: 0 — все, 1 — личные, 2 — группы
     var folder by remember { mutableStateOf(0) }
     val byFolder = when (folder) {
-        1 -> sorted.filter { it.type == "direct" }
-        2 -> sorted.filter { it.type != "direct" }
-        else -> sorted
+        1 -> sorted.filter { it.type == "direct" && !ChatPrefs.isArchived(it.id) }
+        2 -> sorted.filter { it.type != "direct" && !ChatPrefs.isArchived(it.id) }
+        3 -> sorted.filter { ChatPrefs.isArchived(it.id) }
+        else -> sorted.filter { !ChatPrefs.isArchived(it.id) }
     }
-    val filtered = byFolder.filter { query.isBlank() || it.title.contains(query, ignoreCase = true) }
+    val filtered = byFolder.filter { chat ->
+        if (query.isBlank()) true
+        else {
+            val q = query.trim()
+            chat.title.contains(q, ignoreCase = true) ||
+                (chat.lastMessage?.contains(q, ignoreCase = true) == true)
+        }
+    }
 
     // Прокрутили список вниз — нижняя панель сжимается
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -115,7 +125,7 @@ fun ChatListScreen(
                 // Верхняя зона: логотип и «+» слева/справа, под ней закреплённый поиск. Фон появляется при прокрутке
                 Column(Modifier.fillMaxWidth().background(if (barCompact) BloomColors.Black.copy(alpha = 0.92f) else Color.Transparent).statusBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CrossfadeText("Bloom", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
+                        CrossfadeText("Чаты", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
                         Box {
                             CircleButton(Icons.Rounded.Add, "Меню", { plusMenu = true })
                             DropdownMenu(expanded = plusMenu, onDismissRequest = { plusMenu = false }) {
@@ -127,31 +137,55 @@ fun ChatListScreen(
                     }
                     Spacer(Modifier.height(10.dp))
                     GlassSurface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
-                        BasicTextField(
-                            value = query,
-                            onValueChange = { query = it },
-                            singleLine = true,
-                            textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onBackground),
-                            cursorBrush = SolidColor(Color.White),
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                            decorationBox = { inner ->
-                                if (query.isEmpty()) Text("Поиск", color = BloomColors.TextDim)
-                                inner()
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Rounded.Search,
+                                contentDescription = null,
+                                tint = BloomColors.TextDim,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            BasicTextField(
+                                value = query,
+                                onValueChange = { query = it },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onBackground),
+                                cursorBrush = SolidColor(Color.White),
+                                modifier = Modifier.weight(1f),
+                                decorationBox = { inner ->
+                                    if (query.isEmpty()) {
+                                        Text("Поиск", color = BloomColors.TextDim)
+                                    }
+                                    inner()
+                                }
+                            )
+                            if (query.isNotEmpty()) {
+                                Spacer(Modifier.width(8.dp))
+                                Icon(
+                                    Icons.Rounded.Close,
+                                    contentDescription = "Очистить",
+                                    tint = BloomColors.TextDim,
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .pressScale { query = "" }
+                                )
                             }
-                        )
-                    }
-                }
-            },
-            // Плавающая панель и круглая кнопка создания чата рядом с ней
-            bottomBar = {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { AppBottomBar(AppTab.CHATS, onTab, compact = barCompact) }
-                    GlassSurface(Modifier.padding(end = 16.dp).size(60.dp).pressScale(onNewChat), shape = CircleShape) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Add, contentDescription = "Новый чат", tint = MaterialTheme.colorScheme.onBackground)
                         }
                     }
                 }
+            },
+            bottomBar = {
+                AppBottomBar(
+                    selected = AppTab.CHATS,
+                    onTab = onTab,
+                    compact = barCompact,
+                    chatsBadge = chats.sumOf { it.unread }
+                )
             }
         ) { padding ->
             when {
@@ -166,8 +200,8 @@ fun ChatListScreen(
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(3) { i ->
-                            FolderPill(listOf("Все", "Личные", "Группы")[i], active = folder == i) { folder = i }
+                        items(4) { i ->
+                            FolderPill(listOf("Все", "Личные", "Группы", "Архив")[i], active = folder == i) { folder = i }
                         }
                     }
                 val pullState = rememberPullToRefreshState()
@@ -209,6 +243,24 @@ fun ChatListScreen(
                                     text = { Text(if (muted) "Включить уведомления" else "Выключить уведомления") },
                                     leadingIcon = { Icon(if (muted) Icons.Rounded.Notifications else Icons.Rounded.NotificationsOff, contentDescription = null) },
                                     onClick = { ChatPrefs.setMuted(chat.id, !muted); revision++; menuFor = null }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(if (ChatPrefs.isArchived(chat.id)) "Из архива" else "В архив") },
+                                    leadingIcon = { Icon(Icons.Rounded.Archive, contentDescription = null) },
+                                    onClick = {
+                                        ChatPrefs.setArchived(chat.id, !ChatPrefs.isArchived(chat.id))
+                                        revision++
+                                        menuFor = null
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(if (ChatPrefs.isMarkedUnread(chat.id)) "Пометить прочитанным" else "Пометить непрочитанным") },
+                                    leadingIcon = { Icon(Icons.Rounded.Markunread, contentDescription = null) },
+                                    onClick = {
+                                        ChatPrefs.setMarkedUnread(chat.id, !ChatPrefs.isMarkedUnread(chat.id))
+                                        revision++
+                                        menuFor = null
+                                    }
                                 )
                             }
                         }
@@ -267,10 +319,20 @@ private fun ChatRow(chat: ChatItem, compact: Boolean, modifier: Modifier, onClic
                 }
             }
             Spacer(Modifier.height(3.dp))
+            val draft = ChatPrefs.draft(chat.id)
             Text(
-                chat.lastMessage ?: if (chat.type == "group") "Группа" else "Нет сообщений",
+                when {
+                    draft.isNotBlank() -> "Черновик: $draft"
+                    chat.lastMessage != null -> chat.lastMessage!!
+                    chat.type == "group" -> "Группа"
+                    else -> "Нет сообщений"
+                },
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (chat.unread > 0) Color(0xFFDEDEE0) else BloomColors.TextDim,
+                color = when {
+                    draft.isNotBlank() -> Color(0xFF3390EC)
+                    chat.unread > 0 || ChatPrefs.isMarkedUnread(chat.id) -> Color(0xFFDEDEE0)
+                    else -> BloomColors.TextDim
+                },
                 maxLines = 1
             )
         }
@@ -284,19 +346,24 @@ private fun ChatRow(chat: ChatItem, compact: Boolean, modifier: Modifier, onClic
                     color = if (chat.unread > 0) Color.White else BloomColors.TextDim
                 )
             }
-            if (chat.unread > 0) {
+            val showUnread = chat.unread > 0 || ChatPrefs.isMarkedUnread(chat.id)
+            if (showUnread) {
                 Spacer(Modifier.height(6.dp))
                 Box(
                     Modifier
                         .clip(RoundedCornerShape(11.dp))
-                        .background(Color.White)
+                        .background(Color(0xFFFF453A))
                         .padding(horizontal = 7.dp, vertical = 2.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        if (chat.unread > 99) "99+" else chat.unread.toString(),
+                        when {
+                            chat.unread > 99 -> "99+"
+                            chat.unread > 0 -> chat.unread.toString()
+                            else -> "•"
+                        },
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.Black
+                        color = Color.White
                     )
                 }
             }
@@ -334,14 +401,16 @@ private fun MenuAction(icon: androidx.compose.ui.graphics.vector.ImageVector, ti
 // Пилюля-папка: активная белая с чёрным текстом, неактивная — тёмное стекло
 @Composable
 private fun FolderPill(name: String, active: Boolean, onClick: () -> Unit) {
+    val bg = if (active) BloomColors.SurfaceHigh else Color.Transparent
+    val fg = if (active) Color.White else BloomColors.TextDim
     Box(
         Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (active) Color.White else Color(0x6B161618))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .clip(RoundedCornerShape(999.dp))
+            .background(bg)
+            .pressScale(onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(name, style = MaterialTheme.typography.labelSmall, color = if (active) Color.Black else BloomColors.TextDim)
+        Text(name, style = MaterialTheme.typography.labelLarge, color = fg)
     }
 }

@@ -100,13 +100,13 @@ fun AuthScreen(onLoggedIn: () -> Unit) {
                             .height(54.dp)
                             .pressScale { run { AuthRepository.signInWithGoogle() } }
                             .clip(RoundedCornerShape(btnRadius))
-                            .background(Color.White),
+                            .background(BloomColors.Accent),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             if (busy) "Входим…" else "Войти через Google",
                             style = MaterialTheme.typography.titleMedium,
-                            color = Color.Black
+                            color = Color.White
                         )
                     }
                     if (error != null) {
