@@ -16,8 +16,8 @@ android {
         applicationId = "com.dumb.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 30
-        versionName = "1.4"
+        versionCode = 31
+        versionName = "1.5"
         // Только arm64: Jitsi SDK тянет нативные библиотеки для всех архитектур, это главный вес APK
         ndk { abiFilters += listOf("arm64-v8a") }
     }
