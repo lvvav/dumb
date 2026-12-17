@@ -26,6 +26,7 @@ import com.dumb.app.ui.CrossfadeText
 import com.dumb.app.ui.EnterAnimation
 import com.dumb.app.ui.GlassSurface
 import com.dumb.app.ui.pressScale
+import com.dumb.app.ui.AmbientBackground
 import com.dumb.app.ui.theme.BloomColors
 import kotlinx.coroutines.launch
 
@@ -41,8 +42,10 @@ fun NewChatScreen(onBack: () -> Unit, onCreated: (String, String) -> Unit, onTab
     val scope = rememberCoroutineScope()
 
     EnterAnimation {
+        Box {
+        AmbientBackground()
         Scaffold(
-            containerColor = BloomColors.Black,
+            containerColor = Color.Transparent,
             bottomBar = { AppBottomBar(AppTab.CONTACTS, onTab) }
         ) { padding ->
             Column(
@@ -128,7 +131,7 @@ fun NewChatScreen(onBack: () -> Unit, onCreated: (String, String) -> Unit, onTab
 
                 error?.let {
                     Spacer(Modifier.height(12.dp))
-                    Text(it, color = Color(0xFFE5484D), style = MaterialTheme.typography.bodyMedium)
+                    Text(it, color = Color(0xFFCFCFCF), style = MaterialTheme.typography.bodyMedium)
                 }
 
                 Spacer(Modifier.weight(1f))
@@ -172,4 +175,5 @@ fun NewChatScreen(onBack: () -> Unit, onCreated: (String, String) -> Unit, onTab
             }
         }
     }
-}
+        }
+    }

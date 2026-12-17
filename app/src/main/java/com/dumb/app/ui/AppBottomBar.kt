@@ -36,7 +36,6 @@ import com.dumb.app.ui.theme.BloomColors
 
 enum class AppTab { CHATS, FEED, CONTACTS, PROFILE, SETTINGS }
 
-/** iOS Tab Bar: floating capsule, systemBlue active, labels under icons */
 @Composable
 fun AppBottomBar(
     selected: AppTab,
@@ -48,26 +47,22 @@ fun AppBottomBar(
         Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 24.dp, vertical = if (compact) 8.dp else 12.dp),
+            .padding(horizontal = 22.dp, vertical = if (compact) 8.dp else 14.dp),
         contentAlignment = Alignment.Center
     ) {
         LiquidBar(
-            Modifier
-                .wrapContentWidth()
-                .height(if (compact) 54.dp else 62.dp),
-            shape = RoundedCornerShape(28.dp)
+            Modifier.wrapContentWidth().height(if (compact) 56.dp else 64.dp),
+            shape = RoundedCornerShape(32.dp)
         ) {
             Row(
-                Modifier
-                    .padding(horizontal = 8.dp)
-                    .fillMaxHeight(),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                Modifier.padding(horizontal = 8.dp).fillMaxHeight(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 DockItem(AppTab.CHATS, "Чаты", Icons.Outlined.ChatBubbleOutline, selected, chatsBadge, onTab)
                 DockItem(AppTab.CONTACTS, "Контакты", Icons.Outlined.Person, selected, 0, onTab)
-                DockItem(AppTab.SETTINGS, "Настройки", Icons.Outlined.Settings, selected, 0, onTab)
-                DockItem(AppTab.PROFILE, "Профиль", Icons.Rounded.Person, selected, 0, onTab)
+                DockItem(AppTab.SETTINGS, "Ещё", Icons.Outlined.Settings, selected, 0, onTab)
+                DockItem(AppTab.PROFILE, "Я", Icons.Rounded.Person, selected, 0, onTab)
             }
         }
     }
@@ -84,43 +79,40 @@ private fun DockItem(
 ) {
     val active = tab == selected
     val scale by animateFloatAsState(
-        if (active) 1.05f else 1f,
-        spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMedium),
-        label = "iosTab"
+        if (active) 1.08f else 1f,
+        spring(0.55f, Spring.StiffnessMediumLow),
+        label = "dock"
     )
     val tint by animateColorAsState(
-        if (active) BloomColors.Accent else BloomColors.TextDim,
-        tween(180),
-        label = "iosTint"
+        if (active) Color.White else BloomColors.TextDim,
+        tween(200),
+        label = "tint"
     )
 
     Column(
         Modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) { onTab(tab) }
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(remember { MutableInteractionSource() }, null) { onTab(tab) }
             .padding(horizontal = 14.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(contentAlignment = Alignment.TopEnd) {
-            Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(24.dp))
+            Icon(icon, label, tint = tint, modifier = Modifier.size(24.dp))
             if (badge > 0) {
                 Box(
                     Modifier
-                        .offset(x = 7.dp, y = (-5).dp)
-                        .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
+                        .offset(x = 6.dp, y = (-4).dp)
+                        .defaultMinSize(18.dp, 18.dp)
                         .clip(CircleShape)
-                        .background(BloomColors.Red)
-                        .border(1.5.dp, Color(0xFF1C1C1E), CircleShape)
+                        .background(Color.White)
+                        .border(1.5.dp, Color(0xFF151515), CircleShape)
                         .padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        if (badge > 99) "99+" else badge.toString(),
-                        color = Color.White,
+                        if (badge > 99) "99+" else "$badge",
+                        color = Color.Black,
                         fontSize = 10.sp,
                         style = MaterialTheme.typography.labelSmall
                     )

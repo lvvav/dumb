@@ -56,7 +56,7 @@ fun ProfileSetupScreen(onDone: () -> Unit) {
 
             error?.let {
                 Spacer(Modifier.height(12.dp))
-                Text(it, color = Color(0xFFE5484D), style = MaterialTheme.typography.bodyMedium)
+                Text(it, color = Color(0xFFCFCFCF), style = MaterialTheme.typography.bodyMedium)
             }
 
             Spacer(Modifier.height(24.dp))

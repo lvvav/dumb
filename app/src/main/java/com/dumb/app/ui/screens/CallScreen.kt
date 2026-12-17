@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.dumb.app.data.CallRepository
 import com.dumb.app.ui.EnterAnimation
 import com.dumb.app.ui.pressScale
+import com.dumb.app.ui.AmbientBackground
 import com.dumb.app.ui.theme.BloomColors
 import com.dumb.app.ui.CrossfadeText
 import kotlinx.coroutines.launch
@@ -73,8 +74,11 @@ fun CallScreen(callId: String, chatId: String, incoming: Boolean, onEnd: () -> U
     val ringAlpha by transition.animateFloat(0.35f, 0f, infiniteRepeatable(tween(1800), RepeatMode.Restart), label = "alpha")
 
     EnterAnimation {
+        Box(Modifier.fillMaxSize()) {
+        AmbientBackground()
+        Box(Modifier.fillMaxSize().padding(28.dp)) {
         Column(
-            Modifier.fillMaxSize().background(BloomColors.Black).padding(28.dp),
+            Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -102,7 +106,7 @@ fun CallScreen(callId: String, chatId: String, incoming: Boolean, onEnd: () -> U
             )
             error?.let {
                 Spacer(Modifier.height(8.dp))
-                Text(it, color = Color(0xFFE5484D))
+                Text(it, color = Color(0xFFCFCFCF))
             }
             Spacer(Modifier.height(48.dp))
 
@@ -111,10 +115,10 @@ fun CallScreen(callId: String, chatId: String, incoming: Boolean, onEnd: () -> U
                     horizontalArrangement = Arrangement.spacedBy(48.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    RoundAction(Color(0xFFE5484D), "Отклонить") {
+                    RoundAction(Color(0xFFCFCFCF), "Отклонить") {
                         scope.launch { runCatching { CallRepository.setStatus(callId, "ended") }; onEnd() }
                     }
-                    RoundAction(Color(0xFF30D158), "Ответить") {
+                    RoundAction(Color(0xFFE8E8E8), "Ответить") {
                         scope.launch {
                             runCatching { CallRepository.setStatus(callId, "active") }
                                 .onSuccess { status = "active" }
@@ -127,15 +131,17 @@ fun CallScreen(callId: String, chatId: String, incoming: Boolean, onEnd: () -> U
                         Text("Открыть разговор", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
                     }
                     Spacer(Modifier.height(24.dp))
-                    RoundAction(Color(0xFFE5484D), "Завершить") {
+                    RoundAction(Color(0xFFCFCFCF), "Завершить") {
                         scope.launch { runCatching { CallRepository.setStatus(callId, "ended") }; onEnd() }
                     }
                 }
-                else -> RoundAction(Color(0xFFE5484D), "Отменить") {
+                else -> RoundAction(Color(0xFFCFCFCF), "Отменить") {
                     scope.launch { runCatching { CallRepository.setStatus(callId, "ended") }; onEnd() }
                 }
             }
         }
+        } // padded content
+        } // root box
     }
 }
 
@@ -144,5 +150,5 @@ private fun RoundAction(color: Color, description: String, onClick: () -> Unit) 
     Box(
         Modifier.size(68.dp).pressScale(onClick).clip(CircleShape).background(color),
         contentAlignment = Alignment.Center
-    ) { Icon(Icons.Rounded.Call, contentDescription = description, tint = Color.White) }
+    ) { Icon(Icons.Rounded.Call, contentDescription = description, tint = Color.Black) }
 }

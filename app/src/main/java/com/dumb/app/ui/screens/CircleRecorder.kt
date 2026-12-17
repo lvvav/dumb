@@ -97,11 +97,11 @@ fun CircleCapture(paused: Boolean, onFinished: (File?) -> Unit, onLimit: () -> U
     )
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(220.dp).clip(CircleShape).background(Color(0xFF1A1A1E))) {
+        Box(Modifier.size(220.dp).clip(CircleShape).background(Color(0xFF1A1A1A))) {
             AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
         }
         Spacer(Modifier.height(8.dp))
-        Box(Modifier.size(10.dp).alpha(pulse).clip(CircleShape).background(Color(0xFFE5484D)))
+        Box(Modifier.size(10.dp).alpha(pulse).clip(CircleShape).background(Color(0xFFCFCFCF)))
         Text(
             "%d:%02d".format(seconds / 60, seconds % 60),
             color = Color.White,

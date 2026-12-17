@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dumb.app.data.AuthRepository
 import com.dumb.app.ui.pressScale
+import com.dumb.app.ui.AmbientBackground
 import com.dumb.app.ui.theme.BloomColors
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -55,7 +56,9 @@ fun AuthScreen(onLoggedIn: () -> Unit) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(BloomColors.Black)) {
+    Box(Modifier.fillMaxSize()) {
+        AmbientBackground()
+        Box(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -100,23 +103,24 @@ fun AuthScreen(onLoggedIn: () -> Unit) {
                             .height(54.dp)
                             .pressScale { run { AuthRepository.signInWithGoogle() } }
                             .clip(RoundedCornerShape(btnRadius))
-                            .background(BloomColors.Accent),
+                            .background(Color.White),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             if (busy) "Входим…" else "Войти через Google",
                             style = MaterialTheme.typography.titleMedium,
-                            color = Color.White
+                            color = Color.Black
                         )
                     }
                     if (error != null) {
                         Spacer(Modifier.height(12.dp))
-                        Text(error!!, color = Color(0xFFE5484D), style = MaterialTheme.typography.bodyMedium)
+                        Text(error!!, color = Color(0xFFCFCFCF), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
             Spacer(Modifier.height(12.dp))
         }
+    }
     }
 }
 

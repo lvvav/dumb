@@ -34,6 +34,7 @@ import com.dumb.app.ui.CircleButton
 import com.dumb.app.ui.EnterAnimation
 import com.dumb.app.ui.GlassSurface
 import com.dumb.app.ui.pressScale
+import com.dumb.app.ui.AmbientBackground
 import com.dumb.app.ui.theme.BloomColors
 import kotlinx.coroutines.launch
 
@@ -68,8 +69,10 @@ fun FeedScreen(onBack: () -> Unit, onOpenPost: (String) -> Unit, onTab: (AppTab)
     LaunchedEffect(Unit) { reload() }
 
     EnterAnimation {
+        Box {
+        AmbientBackground()
         Scaffold(
-            containerColor = BloomColors.Black,
+            containerColor = Color.Transparent,
             topBar = {
                 Row(
                     Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
@@ -98,7 +101,7 @@ fun FeedScreen(onBack: () -> Unit, onOpenPost: (String) -> Unit, onTab: (AppTab)
                 error != null && posts.isEmpty() -> Text(
                     "Не удалось загрузить ленту: $error",
                     modifier = Modifier.padding(padding).padding(20.dp),
-                    color = Color(0xFFE5484D)
+                    color = Color(0xFFCFCFCF)
                 )
                 posts.isEmpty() -> Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) {
                     Text("Пока нет постов", color = BloomColors.TextDim)
@@ -158,7 +161,8 @@ fun FeedScreen(onBack: () -> Unit, onOpenPost: (String) -> Unit, onTab: (AppTab)
         },
         dismissButton = { TextButton(onClick = { composing = false }) { Text("Отмена") } }
     )
-}
+        }
+    }
 
 @Composable
 internal fun PostCard(
@@ -191,7 +195,7 @@ internal fun PostCard(
                     Text(timeLabel(post.created_at), style = MaterialTheme.typography.bodySmall, color = BloomColors.TextDim)
                 }
                 if (mine) IconButton(onClick = { confirmDelete = true }) {
-                    Icon(Icons.Rounded.Delete, contentDescription = "Удалить пост", tint = Color(0xFFE5484D))
+                    Icon(Icons.Rounded.Delete, contentDescription = "Удалить пост", tint = Color(0xFFCFCFCF))
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -214,7 +218,7 @@ internal fun PostCard(
         title = { Text("Удалить пост?") },
         text = { Text("Пост и комментарии к нему будут удалены.") },
         confirmButton = {
-            TextButton(onClick = { confirmDelete = false; onDelete() }) { Text("Удалить", color = Color(0xFFE5484D)) }
+            TextButton(onClick = { confirmDelete = false; onDelete() }) { Text("Удалить", color = Color(0xFFCFCFCF)) }
         },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Отмена") } }
     )
@@ -276,7 +280,7 @@ fun PostScreen(postId: String, onBack: () -> Unit) {
 
     EnterAnimation {
         Scaffold(
-            containerColor = BloomColors.Black,
+            containerColor = Color.Transparent,
             topBar = {
                 Row(
                     Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
@@ -342,7 +346,7 @@ fun PostScreen(postId: String, onBack: () -> Unit) {
                         )
                     }
                 }
-                error?.let { item { Text("Ошибка: $it", color = Color(0xFFE5484D)) } }
+                error?.let { item { Text("Ошибка: $it", color = Color(0xFFCFCFCF)) } }
                 items(comments, key = { it.id }) { c ->
                     GlassSurface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
                         Column(Modifier.padding(14.dp)) {

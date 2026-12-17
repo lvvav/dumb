@@ -38,11 +38,12 @@ import com.dumb.app.ui.EnterAnimation
 import com.dumb.app.ui.animatedColor
 import com.dumb.app.ui.animatedScale
 import com.dumb.app.ui.pressScale
+import com.dumb.app.ui.AmbientBackground
 import com.dumb.app.ui.theme.BloomColors
 import kotlinx.coroutines.launch
 import java.io.File
 
-private val accentChoices = listOf(0xFFFFFFFF, 0xFF7C4DFF, 0xFF00E5FF, 0xFFFF4081, 0xFF69F0AE, 0xFFFFD740)
+private val accentChoices = listOf(0xFFFFFFFF, 0xFFE0E0E0, 0xFFB0B0B0, 0xFF808080, 0xFF505050, 0xFF303030)
 
 private fun cacheBytes(context: android.content.Context): Long =
     context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
@@ -104,8 +105,10 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit, onTab: (AppTab) -> 
     }
 
     EnterAnimation {
+        Box {
+        AmbientBackground()
         Scaffold(
-            containerColor = BloomColors.Black,
+            containerColor = Color.Transparent,
             bottomBar = { AppBottomBar(AppTab.SETTINGS, onTab) },
             topBar = {
                 Row(Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -275,7 +278,7 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit, onTab: (AppTab) -> 
                             scope.launch { runCatching { onLogout() } }
                         }
                         Divider()
-                        ActionRow(Icons.Rounded.Delete, "Удалить аккаунт", Color(0xFFE5484D)) { dialog = "delete" }
+                        ActionRow(Icons.Rounded.Delete, "Удалить аккаунт", Color(0xFFCFCFCF)) { dialog = "delete" }
                     }
                 }
 
@@ -296,7 +299,7 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit, onTab: (AppTab) -> 
                     }
                 }
 
-                item { error?.let { Text(it, color = Color(0xFFE5484D)) } }
+                item { error?.let { Text(it, color = Color(0xFFCFCFCF)) } }
             }
         }
     }
@@ -355,7 +358,8 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit, onTab: (AppTab) -> 
             dismissButton = { TextButton(onClick = { editing = false }) { Text("Отмена") } }
         )
     }
-}
+        }
+    }
 
 @Composable
 internal fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
@@ -369,17 +373,8 @@ internal fun SettingsGroup(title: String, content: @Composable ColumnScope.() ->
 
 // Цвета плиток как в Telegram / AyuGram
 private fun tileColor(title: String): Color = when {
-    title.contains("уведом", true) || title.contains("мелод", true) -> Color(0xFFFF3B30)
-    title.contains("приват", true) || title.contains("конфиден", true) || title.contains("блок", true) || title.contains("прочтен", true) -> Color(0xFF34C759)
-    title.contains("аккаунт", true) || title.contains("выйти", true) || title.contains("имя", true) -> Color(0xFF007AFF)
-    title.contains("чат", true) || title.contains("enter", true) || title.contains("круж", true) -> Color(0xFFFF9500)
-    title.contains("данн", true) || title.contains("кэш", true) || title.contains("памят", true) || title.contains("автозагруз", true) || title.contains("трафик", true) -> Color(0xFF5856D6)
-    title.contains("язык", true) -> Color(0xFFAF52DE)
-    title.contains("фон", true) || title.contains("оформ", true) || title.contains("анимац", true) || title.contains("пузыр", true) || title.contains("компакт", true) -> Color(0xFF5AC8FA)
-    title.contains("удалить", true) -> Color(0xFFFF3B30)
-    title.contains("вибрац", true) -> Color(0xFFFF2D55)
-    title.contains("в сети", true) || title.contains("вход", true) -> Color(0xFF30B0C7)
-    else -> Color(0xFF8E8E93)
+    title.contains("удалить", true) -> Color(0xFF3A3A3A)
+    else -> Color(0xFF2A2A2A)
 }
 
 @Composable
@@ -405,7 +400,7 @@ private fun SwitchRow(icon: ImageVector, title: String, checked: Boolean, onChan
             onCheckedChange = onChange,
             colors = SwitchDefaults.colors(
                 checkedTrackColor = MaterialTheme.colorScheme.primary,
-                checkedThumbColor = Color.White,
+                checkedThumbColor = Color.Black,
                 uncheckedTrackColor = BloomColors.SurfaceHigh,
                 uncheckedBorderColor = BloomColors.Outline
             )

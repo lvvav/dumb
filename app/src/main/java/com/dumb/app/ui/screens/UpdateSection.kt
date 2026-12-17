@@ -126,7 +126,7 @@ fun UpdateSection(currentVersion: String) {
                 }
 
                 is UpdateState.Failed -> {
-                    Text(s.message, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE5484D))
+                    Text(s.message, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFCFCFCF))
                     ActionRow(Icons.Rounded.Refresh, "Попробовать снова") { state = UpdateState.Idle }
                 }
             }

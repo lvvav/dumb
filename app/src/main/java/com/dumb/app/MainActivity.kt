@@ -153,7 +153,7 @@ private fun BloomRoot(pendingCall: Pair<String, String>?, onCallHandled: () -> U
     val hazeState = remember { HazeState() }
     CompositionLocalProvider(LocalHazeState provides hazeState) {
     Box(Modifier.fillMaxSize().haze(state = hazeState)) {
-    AnimatedContent(
+            AnimatedContent(
         targetState = screen,
         transitionSpec = {
             if (initialState.isTab() && targetState.isTab()) {

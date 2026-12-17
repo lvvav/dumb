@@ -107,6 +107,7 @@ import com.dumb.app.ui.IconSwap
 import com.dumb.app.ui.RotatingIconButton
 import com.dumb.app.ui.animatedColor
 import com.dumb.app.ui.pressScale
+import com.dumb.app.ui.AmbientBackground
 import com.dumb.app.ui.GlassSurface
 import com.dumb.app.ui.theme.BloomColors
 import kotlinx.coroutines.delay
@@ -162,7 +163,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                     .onFailure { error = it.message ?: "Не удалось удалить" }
                             }
                             deleteFor = null
-                        }) { Text("Удалить у всех", color = Color(0xFFE5484D)) }
+                        }) { Text("Удалить у всех", color = Color(0xFFCFCFCF)) }
                     }
                     TextButton(onClick = {
                         val id = target.id
@@ -427,7 +428,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                 AsyncImage(model = background, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             } else {
                 // Паттерн-обои как в Telegram (лёгкий, серый фон)
-                ChatPatternBackground(Modifier.fillMaxSize())
+                AmbientBackground(Modifier.fillMaxSize())
             }
             Scaffold(
                 containerColor = Color.Transparent,
@@ -489,6 +490,18 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                             }
                         }
                         Spacer(Modifier.width(6.dp))
+                        CircleButton(
+                            if (ChatPrefs.isMuted(chatId)) Icons.Rounded.NotificationsOff else Icons.Rounded.Notifications,
+                            "Звук"
+                        ) {
+                            ChatPrefs.setMuted(chatId, !ChatPrefs.isMuted(chatId))
+                        }
+                        Spacer(Modifier.width(4.dp))
+                        CircleButton(Icons.Rounded.Search, "Поиск") {
+                            searchOn = !searchOn
+                            if (!searchOn) query = ""
+                        }
+                        Spacer(Modifier.width(4.dp))
                         Box {
                             CircleButton(Icons.Rounded.MoreVert, "Меню чата") { chatMenu = true }
                             DropdownMenu(
@@ -503,6 +516,32 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                         chatMenu = false
                                         val muted = ChatPrefs.isMuted(chatId)
                                         ChatPrefs.setMuted(chatId, !muted)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Прочитать всё") },
+                                    leadingIcon = { Icon(Icons.Rounded.DoneAll, null) },
+                                    onClick = {
+                                        chatMenu = false
+                                        ChatPrefs.markOpened(chatId)
+                                        scope.launch { markIncomingRead() }
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(if (ChatPrefs.isPinned(chatId)) "Открепить чат" else "Закрепить чат") },
+                                    leadingIcon = { Icon(Icons.Rounded.PushPin, null) },
+                                    onClick = {
+                                        chatMenu = false
+                                        ChatPrefs.setPinned(chatId, !ChatPrefs.isPinned(chatId))
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("В архив") },
+                                    leadingIcon = { Icon(Icons.Rounded.Archive, null) },
+                                    onClick = {
+                                        chatMenu = false
+                                        ChatPrefs.setArchived(chatId, true)
+                                        onBack()
                                     }
                                 )
                                 DropdownMenuItem(
@@ -594,6 +633,9 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                     modifier = Modifier.weight(1f)
                                 )
                                 TextButton(onClick = {
+                                    selectedIds = messages.mapNotNull { it.id }.toSet()
+                                }) { Text("Все") }
+                                TextButton(onClick = {
                                     val texts = messages.filter { it.id in selectedIds }.map { previewOf(it) }
                                     clipboard.setText(AnnotatedString(texts.joinToString("\n")))
                                 }) { Text("Копировать") }
@@ -603,7 +645,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                     }
                                     selectMode = false
                                     selectedIds = emptySet()
-                                }) { Text("Удалить", color = Color(0xFFE5484D)) }
+                                }) { Text("Удалить", color = Color(0xFFCFCFCF)) }
                                 TextButton(onClick = {
                                     selectMode = false
                                     selectedIds = emptySet()
@@ -791,7 +833,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                                 Text(
                                                     "${input.length}/4000",
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = if (input.length > 3800) Color(0xFFE5484D) else BloomColors.TextDim
+                                                    color = if (input.length > 3800) Color(0xFFCFCFCF) else BloomColors.TextDim
                                                 )
                                             }
                                         }
@@ -804,7 +846,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                                     .size(48.dp)
                                     .graphicsLayer { scaleX = holdScale; scaleY = holdScale }
                                     .clip(RoundedCornerShape(morphRadius))
-                                    .background(animatedColor(if (holding && !locked) Color(0xFFE5484D) else MaterialTheme.colorScheme.primary))
+                                    .background(animatedColor(if (holding && !locked) Color(0xFFCFCFCF) else MaterialTheme.colorScheme.primary))
                                     .pointerInput(Unit) {
                                         val lockDistance = 72.dp.toPx()
                                         awaitEachGesture {
@@ -871,7 +913,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                 }
             ) { padding ->
                 Column(Modifier.padding(padding).fillMaxSize()) {
-                    error?.let { Text(it, color = Color(0xFFE5484D), modifier = Modifier.padding(horizontal = 16.dp)) }
+                    error?.let { Text(it, color = Color(0xFFCFCFCF), modifier = Modifier.padding(horizontal = 16.dp)) }
                     val pinned = messages.filter { it.pinned_at != null && !it.deleted }.maxByOrNull { it.pinned_at ?: "" }
                     val shown = if (query.isBlank()) messages
                         else messages.filter { previewOf(it).contains(query, ignoreCase = true) }
@@ -905,6 +947,10 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                     }
                 }
                 MenuItem(Icons.AutoMirrored.Filled.Reply, "Ответить") { replyTo = msg; menuFor = null }
+                MenuItem(Icons.Rounded.Info, "Инфо") {
+                    error = "Время: ${msg.created_at ?: "—"}\nТип: ${msg.type}\nID: ${msg.id ?: "—"}"
+                    menuFor = null
+                }
                 MenuItem(Icons.Rounded.CheckCircle, "Выбрать") {
                     selectMode = true
                     msg.id?.let { selectedIds = selectedIds + it }
@@ -946,7 +992,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                     }
                 }
                 if (!msg.deleted) {
-                    MenuItem(Icons.Rounded.Delete, "Удалить", Color(0xFFE5484D)) {
+                    MenuItem(Icons.Rounded.Delete, "Удалить", Color(0xFFCFCFCF)) {
                         deleteFor = msg
                         menuFor = null
                     }
@@ -1118,16 +1164,40 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
             containerColor = BloomColors.Surface,
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         ) {
-            Row(Modifier.fillMaxWidth().padding(vertical = 24.dp, horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                SheetAction(Icons.Rounded.Image, "Фото / видео\n(несколько)") {
-                    showAttach = false
-                    mediaPicker.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
-                    )
+            Column(Modifier.fillMaxWidth().padding(bottom = 28.dp)) {
+                Text("Вложения", style = MaterialTheme.typography.titleMedium, color = Color.White, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    SheetAction(Icons.Rounded.Image, "Галерея") {
+                        showAttach = false
+                        mediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                    }
+                    SheetAction(Icons.Rounded.Image, "Только фото") {
+                        showAttach = false
+                        mediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }
+                    SheetAction(Icons.Rounded.Videocam, "Только видео") {
+                        showAttach = false
+                        mediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+                    }
+                    SheetAction(Icons.Rounded.Folder, "Файлы") {
+                        showAttach = false
+                        filePicker.launch(arrayOf("*/*"))
+                    }
                 }
-                SheetAction(Icons.Rounded.Folder, "Файлы\n(несколько)") {
-                    showAttach = false
-                    filePicker.launch(arrayOf("*/*"))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    SheetAction(Icons.Rounded.Mic, "Голос") {
+                        showAttach = false
+                        mode = ComposerMode.VOICE
+                    }
+                    SheetAction(Icons.Rounded.FiberManualRecord, "Кружок") {
+                        showAttach = false
+                        mode = ComposerMode.CIRCLE
+                    }
+                    SheetAction(Icons.Rounded.Image, "Обои") {
+                        showAttach = false
+                        // reuse file/media for wallpaper via settings path - open image and set Prefs
+                        mediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }
                 }
             }
         }
@@ -1169,6 +1239,10 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     PeerAction(Icons.Rounded.Email, "Чат") { showPeer = false }
+                    PeerAction(Icons.Rounded.Search, "Поиск") {
+                        showPeer = false
+                        searchOn = true
+                    }
                     PeerAction(Icons.Rounded.Call, "Звонок") {
                         showPeer = false
                         scope.launch {
@@ -1196,7 +1270,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(18.dp))
-                        .background(BloomColors.Black)
+                        .background(Color(0xFF050505))
                         .padding(16.dp)
                 ) {
                     val uname = "@${title.lowercase().replace(" ", "")}"
@@ -1218,7 +1292,7 @@ fun ChatScreen(chatId: String, title: String, onBack: () -> Unit, onStartCall: (
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(BloomColors.Black)
+                        .background(Color(0xFF050505))
                         .padding(4.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
@@ -1288,7 +1362,7 @@ private fun PeerAction(icon: ImageVector, label: String, onClick: () -> Unit) {
             Modifier
                 .size(56.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(BloomColors.Black)
+                .background(Color(0xFF050505))
                 .pressScale(onClick),
             contentAlignment = Alignment.Center
         ) {
@@ -1344,8 +1418,8 @@ private fun DaySeparator(label: String) {
 @Composable
 private fun LinkAwareText(text: String, color: Color, fontSizeSp: Float, highlight: String = "") {
     val context = LocalContext.current
-    val linkColor = Color(0xFF6AB3F3)
-    val hiBg = Color(0x66FFD54F)
+    val linkColor = Color(0xFFD0D0D0)
+    val hiBg = Color(0x44FFFFFF)
     val annotated = remember(text, highlight) {
         buildAnnotatedString {
             // Сначала весь текст, потом стили ссылок и подсветки через проход
@@ -1391,7 +1465,7 @@ private fun LinkAwareText(text: String, color: Color, fontSizeSp: Float, highlig
 /** Лёгкий паттерн на сером фоне — ближе к Telegram, не чистый чёрный */
 @Composable
 private fun ChatPatternBackground(modifier: Modifier = Modifier) {
-    Canvas(modifier.background(BloomColors.Black)) {
+    Canvas(modifier.background(Color(0xFF050505))) {
         val step = 28.dp.toPx()
         val dot = 1.6.dp.toPx()
         val color = Color.White.copy(alpha = 0.045f)
@@ -1465,7 +1539,7 @@ private fun MessageBubble(
         RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = tail)
     else
         RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = tail, bottomEnd = 18.dp)
-    val textColor = if (mine) Color.White else MaterialTheme.colorScheme.onSurface
+    val textColor = if (mine) Color(0xFF0A0A0A) else Color(0xFFF0F0F0)
     val density = LocalDensity.current
     var swipeX by remember { mutableFloatStateOf(0f) }
     val replyThreshold = with(density) { 72.dp.toPx() }
@@ -1501,12 +1575,12 @@ private fun MessageBubble(
                         .clip(shape)
                         .background(
                             when {
-                                selected -> Color(0xFF2A4A6A)
+                                selected -> Color(0xFF2A2A2A)
                                 mine -> BloomColors.Mine
                                 else -> BloomColors.Bubble
                             }
                         )
-                        .border(if (selected) 1.5.dp else 0.dp, Color(0xFF3390EC), shape)
+                        .border(if (selected) 1.5.dp else 0.dp, Color(0xFFE8E8E8), shape)
                         .combinedClickable(
                             onClick = {
                                 if (selectMode) onToggleSelect()
@@ -1569,7 +1643,7 @@ private fun MessageBubble(
                             Text(t, style = MaterialTheme.typography.labelSmall, color = textColor.copy(alpha = 0.45f))
                         }
                         if (message.id != null && ChatPrefs.isStarredMsg(message.id!!)) {
-                            Text("★ в избранном", style = MaterialTheme.typography.labelSmall, color = Color(0xFFFFD54F))
+                            Text("★ в избранном", style = MaterialTheme.typography.labelSmall, color = Color(0xFFE0E0E0))
                         }
                     }
                 }
@@ -1733,7 +1807,7 @@ private fun WaveBar(level: Float) {
 private fun PulsingDot() {
     val transition = rememberInfiniteTransition(label = "dot")
     val alpha by transition.animateFloat(0.3f, 1f, infiniteRepeatable(tween(600), RepeatMode.Reverse), label = "dotAlpha")
-    Box(Modifier.size(10.dp).alpha(alpha).clip(CircleShape).background(Color(0xFFE5484D)))
+    Box(Modifier.size(10.dp).alpha(alpha).clip(CircleShape).background(Color(0xFFCFCFCF)))
 }
 
 @Composable

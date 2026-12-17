@@ -22,25 +22,38 @@ val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }
 @Composable
 fun GlassSurface(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(16.dp),
+    shape: Shape = RoundedCornerShape(20.dp),
     tint: Color? = null,
-    elevation: Dp = 0.dp,
+    elevation: Dp = 8.dp,
     content: @Composable () -> Unit
 ) {
     Box(
         modifier
-            .then(
-                if (elevation > 0.dp) Modifier.shadow(
-                    elevation = elevation,
-                    shape = shape,
-                    clip = false,
-                    ambientColor = Color.Black.copy(alpha = 0.35f),
-                    spotColor = Color.Black.copy(alpha = 0.25f)
-                ) else Modifier
+            .shadow(
+                elevation = elevation,
+                shape = shape,
+                clip = false,
+                ambientColor = Color.Black.copy(0.55f),
+                spotColor = Color.Black.copy(0.4f)
             )
             .clip(shape)
-            .background(tint ?: BloomColors.Surface)
-            .border(0.5.dp, Color.White.copy(alpha = 0.08f), shape)
+            .background(tint ?: Color(0xE6181818))
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(0.10f),
+                        Color.White.copy(0.03f),
+                        Color.Transparent
+                    )
+                )
+            )
+            .border(
+                0.7.dp,
+                Brush.verticalGradient(
+                    listOf(Color.White.copy(0.22f), Color.White.copy(0.06f))
+                ),
+                shape
+            )
     ) { content() }
 }
 
@@ -52,15 +65,15 @@ fun LiquidBar(
 ) {
     Box(
         modifier
-            .shadow(12.dp, shape, clip = false, ambientColor = Color.Black.copy(0.4f), spotColor = Color.Black.copy(0.3f))
+            .shadow(18.dp, shape, clip = false, ambientColor = Color.Black.copy(0.5f), spotColor = Color.Black.copy(0.35f))
             .clip(shape)
-            .background(Color(0xE61C1C1E))
+            .background(Color(0xF0151515))
             .background(
                 Brush.verticalGradient(
-                    listOf(Color.White.copy(0.12f), Color.White.copy(0.04f), Color.Transparent)
+                    listOf(Color.White.copy(0.14f), Color.White.copy(0.04f), Color.Transparent)
                 )
             )
-            .border(0.5.dp, Color.White.copy(0.14f), shape)
+            .border(0.8.dp, Brush.verticalGradient(listOf(Color.White.copy(0.28f), Color.White.copy(0.08f))), shape)
     ) { content() }
 }
 
@@ -69,5 +82,5 @@ fun GroupedCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    GlassSurface(modifier = modifier, shape = RoundedCornerShape(12.dp), content = content)
+    GlassSurface(modifier = modifier, shape = RoundedCornerShape(16.dp), elevation = 4.dp, content = content)
 }

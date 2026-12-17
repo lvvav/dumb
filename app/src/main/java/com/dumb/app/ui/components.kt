@@ -67,13 +67,13 @@ fun CircleButton(
     GlassSurface(
         Modifier.size(40.dp).pressScale(onClick),
         shape = CircleShape,
-        tint = if (filled) BloomColors.Accent else BloomColors.Surface
+        tint = if (filled) Color.White else BloomColors.Surface
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(
                 icon,
                 contentDescription = description,
-                tint = if (filled) Color.White else MaterialTheme.colorScheme.onBackground,
+                tint = if (filled) Color.Black else MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.size(22.dp)
             )
         }

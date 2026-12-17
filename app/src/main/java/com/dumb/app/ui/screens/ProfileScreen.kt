@@ -29,6 +29,7 @@ import com.dumb.app.ui.CircleButton
 import com.dumb.app.ui.EnterAnimation
 import com.dumb.app.ui.GlassSurface
 import com.dumb.app.ui.pressScale
+import com.dumb.app.ui.AmbientBackground
 import com.dumb.app.ui.theme.BloomColors
 import kotlinx.coroutines.launch
 
@@ -62,8 +63,10 @@ fun ProfileScreen(
     val name = me?.display_name ?: me?.username ?: "Пользователь"
 
     EnterAnimation {
+        Box {
+        AmbientBackground()
         Scaffold(
-            containerColor = BloomColors.Black,
+            containerColor = Color.Transparent,
             bottomBar = { AppBottomBar(AppTab.PROFILE, onTab) },
             floatingActionButton = {
                 Box(
@@ -112,7 +115,7 @@ fun ProfileScreen(
                         TabPill("Архив публикаций", archive) { archive = true }
                     }
                 }
-                error?.let { item { Text("Ошибка: $it", color = Color(0xFFE5484D)) } }
+                error?.let { item { Text("Ошибка: $it", color = Color(0xFFCFCFCF)) } }
                 if (posts.isEmpty()) {
                     item {
                         Text(
@@ -148,7 +151,8 @@ fun ProfileScreen(
             }
         }
     }
-}
+        }
+    }
 
 @Composable
 private fun TabPill(label: String, active: Boolean, onClick: () -> Unit) {

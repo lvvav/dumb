@@ -12,10 +12,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Archive
-import androidx.compose.material.icons.rounded.Markunread
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.Markunread
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.*
@@ -38,6 +40,7 @@ import com.dumb.app.ui.AppTab
 import com.dumb.app.ui.CircleButton
 import com.dumb.app.ui.CrossfadeText
 import com.dumb.app.ui.EnterAnimation
+import com.dumb.app.ui.AmbientBackground
 import com.dumb.app.ui.GlassSurface
 import com.dumb.app.ui.pressScale
 import androidx.compose.foundation.layout.PaddingValues
@@ -102,7 +105,8 @@ fun ChatListScreen(
     val byFolder = when (folder) {
         1 -> sorted.filter { it.type == "direct" && !ChatPrefs.isArchived(it.id) }
         2 -> sorted.filter { it.type != "direct" && !ChatPrefs.isArchived(it.id) }
-        3 -> sorted.filter { ChatPrefs.isArchived(it.id) }
+        3 -> sorted.filter { !ChatPrefs.isArchived(it.id) && (it.unread > 0 || ChatPrefs.isMarkedUnread(it.id)) }
+        4 -> sorted.filter { ChatPrefs.isArchived(it.id) }
         else -> sorted.filter { !ChatPrefs.isArchived(it.id) }
     }
     val filtered = byFolder.filter { chat ->
@@ -121,19 +125,28 @@ fun ChatListScreen(
     }
 
     EnterAnimation {
+        Box {
+        AmbientBackground()
         Scaffold(
-            containerColor = BloomColors.Black,
+            containerColor = Color.Transparent,
             topBar = {
                 // Верхняя зона: логотип и «+» слева/справа, под ней закреплённый поиск. Фон появляется при прокрутке
                 Column(Modifier.fillMaxWidth().background(if (barCompact) BloomColors.Black.copy(alpha = 0.92f) else Color.Transparent).statusBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CrossfadeText("Чаты", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
+                        CircleButton(Icons.Rounded.Settings, "Настройки", onOpenSettings)
+                        Spacer(Modifier.width(8.dp))
+                        CircleButton(Icons.Rounded.Search, "Фокус поиска") { /* search already visible */ }
+                        Spacer(Modifier.width(8.dp))
                         Box {
                             CircleButton(Icons.Rounded.Add, "Меню", { plusMenu = true })
                             DropdownMenu(expanded = plusMenu, onDismissRequest = { plusMenu = false }) {
-                                DropdownMenuItem(text = { Text("Новый чат") }, onClick = { plusMenu = false; onNewChat() })
-                                DropdownMenuItem(text = { Text("Создать группу") }, onClick = { plusMenu = false; onNewChat() })
-                                DropdownMenuItem(text = { Text("Лента") }, onClick = { plusMenu = false; onOpenFeed() })
+                                DropdownMenuItem(text = { Text("Новый чат") }, leadingIcon = { Icon(Icons.Rounded.Person, null) }, onClick = { plusMenu = false; onNewChat() })
+                                DropdownMenuItem(text = { Text("Создать группу") }, leadingIcon = { Icon(Icons.Rounded.Group, null) }, onClick = { plusMenu = false; onNewChat() })
+                                DropdownMenuItem(text = { Text("Лента") }, leadingIcon = { Icon(Icons.Rounded.Forum, null) }, onClick = { plusMenu = false; onOpenFeed() })
+                                DropdownMenuItem(text = { Text("Настройки") }, leadingIcon = { Icon(Icons.Rounded.Settings, null) }, onClick = { plusMenu = false; onOpenSettings() })
+                                DropdownMenuItem(text = { Text("Только непрочитанные") }, leadingIcon = { Icon(Icons.Rounded.Markunread, null) }, onClick = { plusMenu = false; folder = 3 })
+                                DropdownMenuItem(text = { Text("Архив") }, leadingIcon = { Icon(Icons.Rounded.Archive, null) }, onClick = { plusMenu = false; folder = 4 })
                             }
                         }
                     }
@@ -194,16 +207,52 @@ fun ChatListScreen(
                 loading -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.onBackground)
                 }
-                error != null -> Text("Не удалось загрузить чаты: $error", color = Color(0xFFE5484D), modifier = Modifier.padding(padding).padding(20.dp))
-                chats.isEmpty() -> Text("Чатов пока нет. Нажми + и добавь друга по никнейму.", color = BloomColors.TextDim, modifier = Modifier.padding(padding).padding(20.dp))
+                error != null -> Text("Не удалось загрузить чаты: $error", color = Color(0xFFCFCFCF), modifier = Modifier.padding(padding).padding(20.dp))
+                chats.isEmpty() -> Column(Modifier.padding(padding).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Spacer(Modifier.height(40.dp))
+                    Text("Пока пусто", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Начни общение — добавь друга по никнейму", color = BloomColors.TextDim, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(24.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        GlassSurface(Modifier.pressScale(onNewChat), shape = RoundedCornerShape(16.dp)) {
+                            Text("Новый чат", modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp), color = Color.White)
+                        }
+                        GlassSurface(Modifier.pressScale(onOpenFeed), shape = RoundedCornerShape(16.dp)) {
+                            Text("Лента", modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp), color = Color.White)
+                        }
+                    }
+                }
                 // Список прокручивается под плавающей панелью (edge-to-edge)
                 else -> Column(Modifier.padding(top = padding.calculateTopPadding())) {
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(4) { i ->
-                            FolderPill(listOf("Все", "Личные", "Группы", "Архив")[i], active = folder == i) { folder = i }
+                        items(5) { i ->
+                            FolderPill(listOf("Все", "Личные", "Группы", "Непрочит.", "Архив")[i], active = folder == i) { folder = i }
+                        }
+                    }
+                    // Быстрые кнопки
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            "＋ Чат" to onNewChat,
+                            "Лента" to onOpenFeed,
+                            "Непрочит." to { folder = 3 },
+                            "Архив" to { folder = 4 }
+                        ).forEach { (label, action) ->
+                            GlassSurface(
+                                Modifier.weight(1f).pressScale(action),
+                                shape = RoundedCornerShape(14.dp),
+                                elevation = 2.dp
+                            ) {
+                                Box(Modifier.fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                                    Text(label, style = MaterialTheme.typography.labelMedium, color = Color.White)
+                                }
+                            }
                         }
                     }
                 val pullState = rememberPullToRefreshState()
@@ -276,6 +325,8 @@ fun ChatListScreen(
 
 }
 
+    }
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ChatRow(chat: ChatItem, compact: Boolean, modifier: Modifier, onClick: () -> Unit, onLong: () -> Unit) {
@@ -331,8 +382,8 @@ private fun ChatRow(chat: ChatItem, compact: Boolean, modifier: Modifier, onClic
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = when {
-                    draft.isNotBlank() -> Color(0xFF3390EC)
-                    chat.unread > 0 || ChatPrefs.isMarkedUnread(chat.id) -> Color(0xFFDEDEE0)
+                    draft.isNotBlank() -> Color(0xFFE8E8E8)
+                    chat.unread > 0 || ChatPrefs.isMarkedUnread(chat.id) -> Color(0xFFE8E8E8)
                     else -> BloomColors.TextDim
                 },
                 maxLines = 1
@@ -354,7 +405,7 @@ private fun ChatRow(chat: ChatItem, compact: Boolean, modifier: Modifier, onClic
                 Box(
                     Modifier
                         .clip(RoundedCornerShape(11.dp))
-                        .background(Color(0xFFFF453A))
+                        .background(Color.White)
                         .padding(horizontal = 7.dp, vertical = 2.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -365,7 +416,7 @@ private fun ChatRow(chat: ChatItem, compact: Boolean, modifier: Modifier, onClic
                             else -> "•"
                         },
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White
+                        color = Color.Black
                     )
                 }
             }
